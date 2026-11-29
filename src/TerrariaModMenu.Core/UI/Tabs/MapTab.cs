@@ -15,6 +15,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
         public Bitmap? MapBitmap { get; set; }
         public MapRenderResult? LastResult { get; set; }
         public List<WorldScanPin>? ScanPins { get; set; }
+        public List<WaypointEntry>? SavedWaypoints { get; set; }
         public int SelectedScanIndex { get; set; } = -1;
         public bool HasPin { get; set; }
         public int PinTileX { get; set; }
@@ -23,6 +24,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
         public bool ShowBosses { get; set; } = true;
         public bool ShowLandmarks { get; set; } = true;
         public bool ShowScanOverlay { get; set; } = true;
+        public bool ShowWaypoints { get; set; } = true;
 
         public MapCanvas()
         {
@@ -88,6 +90,20 @@ namespace TerrariaModMenu.Core.UI.Tabs
                         using var outer = new Pen(sp.PinColor, 1.5f);
                         g.DrawEllipse(outer, sx - 9.5f, sy - 9.5f, 19f, 19f);
                     }
+                }
+            }
+
+            if (ShowWaypoints && SavedWaypoints != null && SavedWaypoints.Count > 0)
+            {
+                for (int i = 0; i < SavedWaypoints.Count; i++)
+                {
+                    WaypointEntry wp = SavedWaypoints[i];
+                    if (!TryTileToCanvas(res, wp.TileX, wp.TileY, out float wx, out float wy))
+                    {
+                        continue;
+                    }
+
+                    DrawDiamond(g, wx, wy, 5f, Color.FromArgb(6, 182, 212), Color.FromArgb(250, 204, 21));
                 }
             }
 
@@ -228,22 +244,6 @@ namespace TerrariaModMenu.Core.UI.Tabs
         }
     }
 
-    internal sealed class WaypointEntry
-    {
-        public string Name { get; }
-        public int TileX { get; }
-        public int TileY { get; }
-
-        public WaypointEntry(string name, int tileX, int tileY)
-        {
-            Name = name;
-            TileX = tileX;
-            TileY = tileY;
-        }
-
-        public override string ToString() => $"{Name} ({TileX}, {TileY})";
-    }
-
     internal sealed class MapTab : Panel
     {
         private readonly MapCanvas _canvas;
@@ -253,12 +253,20 @@ namespace TerrariaModMenu.Core.UI.Tabs
         private readonly CheckBox _chkAutoRefresh;
         private readonly TextBox _txtWaypointName;
         private readonly ComboBox _cmbWaypoints;
+        private readonly Label _lblWaypointStatus;
+        private readonly CheckBox _chkShowWaypoints;
         private readonly Timer _refreshTimer;
 
         private readonly TextBox _txtChestSearch;
         private readonly Label _lblScanStatus;
         private readonly ListBox _lstScanResults;
         private readonly CheckBox _chkShowScanPins;
+
+        private bool _worldSyncedOnce;
+        private bool _activeInWorld;
+        private int _activeWorldId;
+        private string _activeWorldName = string.Empty;
+        private bool _suppressWaypointSelect;
 
         private float _zoom = 1.0f;
         private int _viewCenterX;
@@ -374,7 +382,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(grpOptions);
 
-            var grpDestinations = DarkTheme.CreateGroup("Quick Landmarks & Saved Pin Waypoints", 8, 380, 538, 90);
+            var grpDestinations = DarkTheme.CreateGroup("Quick Landmarks & Persistent Per-World Waypoints", 8, 380, 538, 106);
 
             var btnSpawn = DarkTheme.CreateButton("Spawn", 12, 22, 68, 26, DarkTheme.BgInput, () => GameActions.EnqueueTeleportLandmark("Spawn"));
             var btnBed = DarkTheme.CreateButton("Bed", 84, 22, 62, 26, DarkTheme.BgInput, () => GameActions.EnqueueTeleportLandmark("Bed"));
@@ -386,6 +394,15 @@ namespace TerrariaModMenu.Core.UI.Tabs
             btnHell.ForeColor = Color.Black;
 
             _txtWaypointName = DarkTheme.CreateTextBox(12, 55, 128, "Pin 1");
+            _txtWaypointName.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    SaveCurrentPinWaypoint();
+                }
+            };
+
             var btnSavePin = DarkTheme.CreateButton("Save Pin", 146, 54, 82, 24, DarkTheme.AccentCyan, SaveCurrentPinWaypoint);
             btnSavePin.ForeColor = Color.Black;
 
@@ -399,18 +416,36 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 FlatStyle = FlatStyle.Flat,
                 Font = DarkTheme.FontMono
             };
+            _cmbWaypoints.SelectedIndexChanged += (_, _) => OnWaypointSelectionChanged();
 
             var btnTpWp = DarkTheme.CreateButton("TP", 432, 54, 46, 24, DarkTheme.AccentGreen, TeleportSelectedWaypoint);
             var btnDelWp = DarkTheme.CreateButton("Del", 482, 54, 44, 24, DarkTheme.BgInput, DeleteSelectedWaypoint);
 
+            _lblWaypointStatus = new Label
+            {
+                Text = "waypoints.json: Waiting for world load...",
+                Location = new Point(12, 84),
+                Size = new Size(382, 16),
+                ForeColor = DarkTheme.TextSecondary,
+                Font = DarkTheme.FontMono,
+                UseMnemonic = false
+            };
+
+            _chkShowWaypoints = DarkTheme.CreateCheck("Show Waypoints", 402, 83, true, v =>
+            {
+                _canvas.ShowWaypoints = v;
+                _canvas.Invalidate();
+            });
+
             grpDestinations.Controls.AddRange(new Control[]
             {
                 btnSpawn, btnBed, btnDungeon, btnDeath, btnOceanL, btnOceanR, btnHell,
-                _txtWaypointName, btnSavePin, _cmbWaypoints, btnTpWp, btnDelWp
+                _txtWaypointName, btnSavePin, _cmbWaypoints, btnTpWp, btnDelWp,
+                _lblWaypointStatus, _chkShowWaypoints
             });
             Controls.Add(grpDestinations);
 
-            var grpScanner = DarkTheme.CreateGroup("World Scanner Overlay (Chests, Structures & Resources)", 8, 476, 538, 248);
+            var grpScanner = DarkTheme.CreateGroup("World Scanner Overlay (Chests, Structures & Resources)", 8, 492, 538, 248);
 
             var lblChest = new Label
             {
@@ -594,7 +629,6 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 _zoom = 4f;
                 _viewCenterX = pin.TileX;
                 _viewCenterY = pin.TileY;
-                AutoScrollPosition = Point.Empty;
                 RequestMapUpdate();
             }
         }
@@ -609,14 +643,89 @@ namespace TerrariaModMenu.Core.UI.Tabs
                     label = label.Substring(0, 26);
                 }
 
-                var entry = new WaypointEntry(label, pin.TileX, pin.TileY);
-                _cmbWaypoints.Items.Add(entry);
-                _cmbWaypoints.SelectedItem = entry;
+                AddOrUpdateWaypoint(label, pin.TileX, pin.TileY);
+            }
+        }
+
+        public void SyncActiveWorld(bool inWorld, int worldId, string worldName)
+        {
+            string normalized = worldName ?? string.Empty;
+            if (_worldSyncedOnce &&
+                _activeInWorld == inWorld &&
+                _activeWorldId == worldId &&
+                string.Equals(_activeWorldName, normalized, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            bool worldChanged = !_worldSyncedOnce || _activeInWorld != inWorld || _activeWorldId != worldId;
+            _worldSyncedOnce = true;
+            _activeInWorld = inWorld;
+            _activeWorldId = worldId;
+            _activeWorldName = normalized;
+
+            if (!inWorld)
+            {
+                _suppressWaypointSelect = true;
+                try
+                {
+                    _cmbWaypoints.Items.Clear();
+                    _canvas.SavedWaypoints = null;
+                    _canvas.ScanPins = null;
+                    _canvas.SelectedScanIndex = -1;
+                    _canvas.HasPin = false;
+                    _lstScanResults.Items.Clear();
+                    _lblPinStatus.Text = "Pin: (none selected)";
+                    _lblWaypointStatus.Text = "waypoints.json: Waiting for world load...";
+                    _lblWaypointStatus.ForeColor = DarkTheme.TextSecondary;
+                }
+                finally
+                {
+                    _suppressWaypointSelect = false;
+                }
+                _canvas.Invalidate();
+                return;
+            }
+
+            if (worldChanged)
+            {
+                _canvas.ScanPins = null;
+                _canvas.SelectedScanIndex = -1;
+                _lstScanResults.Items.Clear();
+                _lblScanStatus.Text = "Scanner: Ready - search a chest item or pick a structure";
+            }
+
+            List<WaypointEntry> loaded = WaypointStore.LoadForWorld(worldId, normalized);
+            _suppressWaypointSelect = true;
+            try
+            {
+                _cmbWaypoints.BeginUpdate();
+                _cmbWaypoints.Items.Clear();
+                for (int i = 0; i < loaded.Count; i++)
+                {
+                    _cmbWaypoints.Items.Add(loaded[i]);
+                }
+                _cmbWaypoints.EndUpdate();
+
+                if (_cmbWaypoints.Items.Count > 0)
+                {
+                    _cmbWaypoints.SelectedIndex = 0;
+                }
+
+                _txtWaypointName.Text = $"Pin {_cmbWaypoints.Items.Count + 1}";
+                SyncCanvasWaypoints();
+                UpdateWaypointStatus(false);
+            }
+            finally
+            {
+                _suppressWaypointSelect = false;
             }
         }
 
         public void OnTabSelected()
         {
+            GameSnapshot snap = GameState.CaptureSnapshot();
+            SyncActiveWorld(snap.InWorld, snap.WorldId, snap.WorldName);
             RequestMapUpdate();
         }
 
@@ -841,10 +950,57 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 ? $"WP {_cmbWaypoints.Items.Count + 1}"
                 : _txtWaypointName.Text.Trim();
 
-            var entry = new WaypointEntry(name, tx, ty);
-            _cmbWaypoints.Items.Add(entry);
-            _cmbWaypoints.SelectedItem = entry;
+            AddOrUpdateWaypoint(name, tx, ty);
             _txtWaypointName.Text = $"Pin {_cmbWaypoints.Items.Count + 1}";
+        }
+
+        private void AddOrUpdateWaypoint(string name, int tx, int ty)
+        {
+            var entry = new WaypointEntry(name, tx, ty);
+            int existingIdx = -1;
+            for (int i = 0; i < _cmbWaypoints.Items.Count; i++)
+            {
+                if (_cmbWaypoints.Items[i] is WaypointEntry existing &&
+                    string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    existingIdx = i;
+                    break;
+                }
+            }
+
+            _suppressWaypointSelect = true;
+            try
+            {
+                if (existingIdx >= 0)
+                {
+                    _cmbWaypoints.Items[existingIdx] = entry;
+                    _cmbWaypoints.SelectedIndex = existingIdx;
+                }
+                else
+                {
+                    _cmbWaypoints.Items.Add(entry);
+                    _cmbWaypoints.SelectedItem = entry;
+                }
+            }
+            finally
+            {
+                _suppressWaypointSelect = false;
+            }
+
+            PersistCurrentWaypoints();
+        }
+
+        private void OnWaypointSelectionChanged()
+        {
+            if (_suppressWaypointSelect)
+            {
+                return;
+            }
+
+            if (_cmbWaypoints.SelectedItem is WaypointEntry wp)
+            {
+                PlacePin(wp.TileX, wp.TileY);
+            }
         }
 
         private void TeleportSelectedWaypoint()
@@ -860,12 +1016,67 @@ namespace TerrariaModMenu.Core.UI.Tabs
         {
             if (_cmbWaypoints.SelectedIndex >= 0)
             {
-                _cmbWaypoints.Items.RemoveAt(_cmbWaypoints.SelectedIndex);
-                if (_cmbWaypoints.Items.Count > 0)
+                _suppressWaypointSelect = true;
+                try
                 {
-                    _cmbWaypoints.SelectedIndex = 0;
+                    _cmbWaypoints.Items.RemoveAt(_cmbWaypoints.SelectedIndex);
+                    if (_cmbWaypoints.Items.Count > 0)
+                    {
+                        _cmbWaypoints.SelectedIndex = 0;
+                    }
+                }
+                finally
+                {
+                    _suppressWaypointSelect = false;
+                }
+
+                PersistCurrentWaypoints();
+            }
+        }
+
+        private void PersistCurrentWaypoints()
+        {
+            SyncCanvasWaypoints();
+            if (!_activeInWorld)
+            {
+                return;
+            }
+
+            var list = new List<WaypointEntry>(_cmbWaypoints.Items.Count);
+            for (int i = 0; i < _cmbWaypoints.Items.Count; i++)
+            {
+                if (_cmbWaypoints.Items[i] is WaypointEntry wp)
+                {
+                    list.Add(wp);
                 }
             }
+
+            bool saved = WaypointStore.SaveForWorld(_activeWorldId, _activeWorldName, list);
+            UpdateWaypointStatus(saved);
+        }
+
+        private void SyncCanvasWaypoints()
+        {
+            var list = new List<WaypointEntry>(_cmbWaypoints.Items.Count);
+            for (int i = 0; i < _cmbWaypoints.Items.Count; i++)
+            {
+                if (_cmbWaypoints.Items[i] is WaypointEntry wp)
+                {
+                    list.Add(wp);
+                }
+            }
+            _canvas.SavedWaypoints = list;
+            _canvas.Invalidate();
+        }
+
+        private void UpdateWaypointStatus(bool justSaved)
+        {
+            int count = _cmbWaypoints.Items.Count;
+            string worldTag = _activeWorldId != 0 ? $"#{_activeWorldId}" : _activeWorldName;
+            _lblWaypointStatus.Text = justSaved
+                ? $"waypoints.json: Auto-saved {count} pin(s) [World {worldTag}]"
+                : $"waypoints.json: {count} pin(s) loaded [World {worldTag}]";
+            _lblWaypointStatus.ForeColor = count > 0 ? DarkTheme.AccentCyan : DarkTheme.TextSecondary;
         }
 
         private static string GetDepthLayerName(int tileY)

@@ -28,6 +28,7 @@ namespace TerrariaModMenu.Core.Core
         private static readonly ManualResetEventSlim UninstallDone = new ManualResetEventSlim(false);
 
         public static LaunchMode CurrentMode { get; private set; } = LaunchMode.Full;
+        public static string BaseDirectory { get; private set; } = string.Empty;
         public static bool HooksReady => _hooksReady;
         public static bool HooksDetached => _hooksDetachedByUser;
 
@@ -36,6 +37,7 @@ namespace TerrariaModMenu.Core.Core
 
         public static void LoadLaunchMode(string baseDirectory)
         {
+            BaseDirectory = baseDirectory ?? string.Empty;
             CurrentMode = LaunchMode.Full;
             try
             {

@@ -45,6 +45,7 @@ namespace TerrariaModMenu.Core.Core
         public bool InWorld { get; }
         public string PlayerName { get; }
         public string WorldName { get; }
+        public int WorldId { get; }
         public int NetMode { get; }
         public int Life { get; }
         public int LifeMax { get; }
@@ -57,13 +58,14 @@ namespace TerrariaModMenu.Core.Core
         public HeldItemSnapshot HeldItem { get; }
 
         public GameSnapshot(
-            bool inWorld, string playerName, string worldName, int netMode,
+            bool inWorld, string playerName, string worldName, int worldId, int netMode,
             int life, int lifeMax, int mana, int manaMax, int defense,
             int activeBuffCount, bool dayTime, double worldTime, HeldItemSnapshot heldItem)
         {
             InWorld = inWorld;
             PlayerName = playerName;
             WorldName = worldName;
+            WorldId = worldId;
             NetMode = netMode;
             Life = life;
             LifeMax = lifeMax;
@@ -120,7 +122,7 @@ namespace TerrariaModMenu.Core.Core
                 if (!TryGetLocalPlayer(out Player? player) || player == null)
                 {
                     return new GameSnapshot(
-                        false, "-", "-", Main.netMode,
+                        false, "-", "-", 0, Main.netMode,
                         0, 0, 0, 0, 0, 0, Main.dayTime, Main.time, default);
                 }
 
@@ -161,6 +163,7 @@ namespace TerrariaModMenu.Core.Core
                     inWorld: true,
                     playerName: string.IsNullOrEmpty(player.name) ? "<Unnamed>" : player.name,
                     worldName: string.IsNullOrEmpty(Main.worldName) ? "<Unknown>" : Main.worldName,
+                    worldId: Main.worldID,
                     netMode: Main.netMode,
                     life: player.statLife,
                     lifeMax: player.statLifeMax2,

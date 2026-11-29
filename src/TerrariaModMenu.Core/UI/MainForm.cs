@@ -279,7 +279,7 @@ namespace TerrariaModMenu.Core.UI
 
             RegisterSection(new SidebarSection(
                 "map", "World", "Interactive Map",
-                "Revealed world map, chest & structure scanner, pin teleport and waypoints",
+                "Revealed map, scanner overlay and auto-saved per-world waypoints",
                 DarkTheme.AccentCyan, _mapTab, () => _mapTab.OnTabSelected(), safeMode));
 
             RegisterSection(new SidebarSection(
@@ -495,6 +495,7 @@ namespace TerrariaModMenu.Core.UI
                 }
 
                 GameSnapshot snap = GameState.CaptureSnapshot();
+                _mapTab.SyncActiveWorld(snap.InWorld, snap.WorldId, snap.WorldName);
                 if (snap.InWorld)
                 {
                     if (snap.NetMode == 0)

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Reflection;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -133,7 +132,6 @@ namespace TerrariaModMenu.Core.Core
         private const int SafeMargin = 42;
         private static volatile bool _scanInFlight;
         private static volatile bool _featureScanInFlight;
-        private static Dictionary<int, string>? _internalItemNames;
 
         public static void RequestScan(
             int width,
@@ -298,7 +296,6 @@ namespace TerrariaModMenu.Core.Core
 
             _featureScanInFlight = true;
             string trimmed = (query ?? string.Empty).Trim();
-            string compact = trimmed.Replace(" ", string.Empty);
             bool hasIdFilter = int.TryParse(trimmed, out int filterItemId) && filterItemId > 0;
 
             GameDispatcher.Enqueue(() =>
@@ -347,8 +344,7 @@ namespace TerrariaModMenu.Core.Core
                                 }
                             }
                             else if ((hasIdFilter && it.type == filterItemId) ||
-                                     (!string.IsNullOrEmpty(name) && name.IndexOf(trimmed, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                                     (!string.IsNullOrEmpty(compact) && MatchesInternalItemName(it.type, compact)))
+                                     (!string.IsNullOrEmpty(name) && name.IndexOf(trimmed, StringComparison.OrdinalIgnoreCase) >= 0))
                             {
                                 if (matchedItems.Count < 3)
                                 {
@@ -575,55 +571,6 @@ namespace TerrariaModMenu.Core.Core
                     }
                 }
             }
-        }
-
-        private static bool MatchesInternalItemName(int itemId, string compactQuery)
-        {
-            Dictionary<int, string> map = GetInternalItemNames();
-            return map.TryGetValue(itemId, out string? internalName) &&
-                   !string.IsNullOrEmpty(internalName) &&
-                   internalName.IndexOf(compactQuery, StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
-        private static Dictionary<int, string> GetInternalItemNames()
-        {
-            Dictionary<int, string>? cached = _internalItemNames;
-            if (cached != null)
-            {
-                return cached;
-            }
-
-            var map = new Dictionary<int, string>(6500);
-            try
-            {
-                FieldInfo[] fields = typeof(ItemID).GetFields(BindingFlags.Public | BindingFlags.Static);
-                for (int i = 0; i < fields.Length; i++)
-                {
-                    FieldInfo f = fields[i];
-                    if (!f.IsLiteral || f.IsInitOnly || (f.FieldType != typeof(short) && f.FieldType != typeof(int)))
-                    {
-                        continue;
-                    }
-
-                    object? raw = f.GetRawConstantValue();
-                    if (raw == null)
-                    {
-                        continue;
-                    }
-
-                    int id = Convert.ToInt32(raw);
-                    if (id > 0 && !map.ContainsKey(id))
-                    {
-                        map[id] = f.Name;
-                    }
-                }
-            }
-            catch
-            {
-            }
-
-            _internalItemNames = map;
-            return map;
         }
 
         private static int TileDistance(int x1, int y1, int x2, int y2)
