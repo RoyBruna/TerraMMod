@@ -14,12 +14,15 @@ namespace TerrariaModMenu.Core.UI.Tabs
     {
         public Bitmap? MapBitmap { get; set; }
         public MapRenderResult? LastResult { get; set; }
+        public List<WorldScanPin>? ScanPins { get; set; }
+        public int SelectedScanIndex { get; set; } = -1;
         public bool HasPin { get; set; }
         public int PinTileX { get; set; }
         public int PinTileY { get; set; }
         public bool ShowNpcs { get; set; } = true;
         public bool ShowBosses { get; set; } = true;
         public bool ShowLandmarks { get; set; } = true;
+        public bool ShowScanOverlay { get; set; } = true;
 
         public MapCanvas()
         {
@@ -61,6 +64,31 @@ namespace TerrariaModMenu.Core.UI.Tabs
             if (res == null)
             {
                 return;
+            }
+
+            if (ShowScanOverlay && ScanPins != null && ScanPins.Count > 0)
+            {
+                for (int i = 0; i < ScanPins.Count; i++)
+                {
+                    WorldScanPin sp = ScanPins[i];
+                    if (!TryTileToCanvas(res, sp.TileX, sp.TileY, out float sx, out float sy))
+                    {
+                        continue;
+                    }
+
+                    bool isSelected = i == SelectedScanIndex;
+                    float r = isSelected ? 5.5f : 3.5f;
+                    using var fill = new SolidBrush(sp.PinColor);
+                    using var ring = new Pen(isSelected ? Color.White : Color.Black, isSelected ? 2f : 1f);
+                    g.FillEllipse(fill, sx - r, sy - r, r * 2f, r * 2f);
+                    g.DrawEllipse(ring, sx - r, sy - r, r * 2f, r * 2f);
+
+                    if (isSelected)
+                    {
+                        using var outer = new Pen(sp.PinColor, 1.5f);
+                        g.DrawEllipse(outer, sx - 9.5f, sy - 9.5f, 19f, 19f);
+                    }
+                }
             }
 
             foreach (MapOverlayPoint pt in res.Markers)
@@ -227,6 +255,11 @@ namespace TerrariaModMenu.Core.UI.Tabs
         private readonly ComboBox _cmbWaypoints;
         private readonly Timer _refreshTimer;
 
+        private readonly TextBox _txtChestSearch;
+        private readonly Label _lblScanStatus;
+        private readonly ListBox _lstScanResults;
+        private readonly CheckBox _chkShowScanPins;
+
         private float _zoom = 1.0f;
         private int _viewCenterX;
         private int _viewCenterY;
@@ -240,6 +273,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             Dock = DockStyle.Fill;
             BackColor = DarkTheme.BgWindow;
             AutoScroll = true;
+            AutoScrollMargin = new Size(0, 14);
             Padding = new Padding(8);
 
             var grpMap = DarkTheme.CreateGroup("Interactive World Map (L-Click: Pin | R/Dbl-Click: TP | Wheel: Zoom)", 8, 6, 538, 294);
@@ -269,7 +303,8 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 Location = new Point(12, 228),
                 Size = new Size(280, 18),
                 ForeColor = DarkTheme.TextSecondary,
-                Font = DarkTheme.FontMono
+                Font = DarkTheme.FontMono,
+                UseMnemonic = false
             };
 
             _lblPinStatus = new Label
@@ -279,7 +314,8 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 Size = new Size(230, 18),
                 TextAlign = ContentAlignment.TopRight,
                 ForeColor = DarkTheme.AccentAmber,
-                Font = DarkTheme.FontMono
+                Font = DarkTheme.FontMono,
+                UseMnemonic = false
             };
 
             var btnTpPin = DarkTheme.CreateButton("Teleport to Pin", 11, 250, 126, 32, DarkTheme.AccentGreen, TeleportToActivePin);
@@ -338,7 +374,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(grpOptions);
 
-            var grpDestinations = DarkTheme.CreateGroup("Quick Landmarks & Saved Pin Waypoints", 8, 380, 538, 92);
+            var grpDestinations = DarkTheme.CreateGroup("Quick Landmarks & Saved Pin Waypoints", 8, 380, 538, 90);
 
             var btnSpawn = DarkTheme.CreateButton("Spawn", 12, 22, 68, 26, DarkTheme.BgInput, () => GameActions.EnqueueTeleportLandmark("Spawn"));
             var btnBed = DarkTheme.CreateButton("Bed", 84, 22, 62, 26, DarkTheme.BgInput, () => GameActions.EnqueueTeleportLandmark("Bed"));
@@ -349,13 +385,13 @@ namespace TerrariaModMenu.Core.UI.Tabs
             var btnHell = DarkTheme.CreateButton("Hell", 470, 22, 56, 26, DarkTheme.AccentAmber, () => GameActions.EnqueueTeleportLandmark("Hell"));
             btnHell.ForeColor = Color.Black;
 
-            _txtWaypointName = DarkTheme.CreateTextBox(12, 56, 128, "Pin 1");
-            var btnSavePin = DarkTheme.CreateButton("Save Pin", 146, 55, 82, 24, DarkTheme.AccentCyan, SaveCurrentPinWaypoint);
+            _txtWaypointName = DarkTheme.CreateTextBox(12, 55, 128, "Pin 1");
+            var btnSavePin = DarkTheme.CreateButton("Save Pin", 146, 54, 82, 24, DarkTheme.AccentCyan, SaveCurrentPinWaypoint);
             btnSavePin.ForeColor = Color.Black;
 
             _cmbWaypoints = new ComboBox
             {
-                Location = new Point(234, 55),
+                Location = new Point(234, 54),
                 Size = new Size(192, 24),
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 BackColor = DarkTheme.BgInput,
@@ -364,8 +400,8 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 Font = DarkTheme.FontMono
             };
 
-            var btnTpWp = DarkTheme.CreateButton("TP", 432, 55, 46, 24, DarkTheme.AccentGreen, TeleportSelectedWaypoint);
-            var btnDelWp = DarkTheme.CreateButton("Del", 482, 55, 44, 24, DarkTheme.BgInput, DeleteSelectedWaypoint);
+            var btnTpWp = DarkTheme.CreateButton("TP", 432, 54, 46, 24, DarkTheme.AccentGreen, TeleportSelectedWaypoint);
+            var btnDelWp = DarkTheme.CreateButton("Del", 482, 54, 44, 24, DarkTheme.BgInput, DeleteSelectedWaypoint);
 
             grpDestinations.Controls.AddRange(new Control[]
             {
@@ -373,6 +409,210 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 _txtWaypointName, btnSavePin, _cmbWaypoints, btnTpWp, btnDelWp
             });
             Controls.Add(grpDestinations);
+
+            var grpScanner = DarkTheme.CreateGroup("World Scanner Overlay (Chests, Structures & Resources)", 8, 476, 538, 248);
+
+            var lblChest = new Label
+            {
+                Text = "Chest Item:",
+                Location = new Point(12, 25),
+                Size = new Size(74, 18),
+                ForeColor = DarkTheme.TextSecondary,
+                Font = DarkTheme.FontNormal,
+                UseMnemonic = false
+            };
+
+            _txtChestSearch = DarkTheme.CreateTextBox(88, 22, 222);
+            _txtChestSearch.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    RunChestSearch();
+                }
+            };
+
+            var btnScanChests = DarkTheme.CreateButton("Scan Chests", 316, 21, 114, 25, DarkTheme.AccentAmber, RunChestSearch);
+            btnScanChests.ForeColor = Color.Black;
+            var btnClearScan = DarkTheme.CreateButton("Clear Pins", 436, 21, 90, 25, DarkTheme.BgInput, ClearScanResults);
+
+            AddScanBtn(grpScanner, "Shimmer", 12, 52, 98, DarkTheme.AccentPurple, WorldScanTarget.Shimmer);
+            AddScanBtn(grpScanner, "Life Crystal", 116, 52, 98, DarkTheme.AccentRed, WorldScanTarget.LifeCrystal);
+            AddScanBtn(grpScanner, "Life Fruit", 220, 52, 98, DarkTheme.AccentGreen, WorldScanTarget.LifeFruit);
+            AddScanBtn(grpScanner, "Plantera Bulb", 324, 52, 98, Color.FromArgb(219, 39, 119), WorldScanTarget.PlanteraBulb);
+            AddScanBtn(grpScanner, "Temple", 428, 52, 98, DarkTheme.AccentAmber, WorldScanTarget.LihzahrdTemple, true);
+
+            AddScanBtn(grpScanner, "Sky Islands", 12, 82, 98, DarkTheme.AccentCyan, WorldScanTarget.FloatingIslands, true);
+            AddScanBtn(grpScanner, "Bee Larva", 116, 82, 98, DarkTheme.AccentAmber, WorldScanTarget.BeeHiveLarva, true);
+            AddScanBtn(grpScanner, "Orbs / Hearts", 220, 82, 98, DarkTheme.AccentPurple, WorldScanTarget.ShadowOrbsAndHearts);
+            AddScanBtn(grpScanner, "Sword Shrine", 324, 82, 98, DarkTheme.AccentBlue, WorldScanTarget.EnchantedSword);
+            AddScanBtn(grpScanner, "All Chests", 428, 82, 98, DarkTheme.BgInput, WorldScanTarget.AllChests);
+
+            _lblScanStatus = new Label
+            {
+                Text = "Scanner: Ready - search a chest item or pick a structure",
+                Location = new Point(12, 113),
+                Size = new Size(392, 17),
+                ForeColor = DarkTheme.AccentCyan,
+                Font = DarkTheme.FontMono,
+                UseMnemonic = false
+            };
+
+            _chkShowScanPins = DarkTheme.CreateCheck("Show on Map", 412, 112, true, v =>
+            {
+                _canvas.ShowScanOverlay = v;
+                _canvas.Invalidate();
+            });
+
+            _lstScanResults = new ListBox
+            {
+                Location = new Point(12, 134),
+                Size = new Size(514, 68),
+                BackColor = DarkTheme.BgInput,
+                ForeColor = DarkTheme.TextPrimary,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = DarkTheme.FontMono
+            };
+            _lstScanResults.SelectedIndexChanged += (_, _) => OnScanResultSelected();
+            _lstScanResults.DoubleClick += (_, _) => TeleportSelectedScanResult();
+
+            var btnTpScan = DarkTheme.CreateButton("Teleport to Result", 12, 208, 168, 26, DarkTheme.AccentGreen, TeleportSelectedScanResult);
+            var btnZoomScan = DarkTheme.CreateButton("Zoom 4x on Result", 186, 208, 168, 26, DarkTheme.AccentBlue, ZoomToSelectedScanResult);
+            var btnPinWp = DarkTheme.CreateButton("Save as Waypoint", 360, 208, 166, 26, DarkTheme.AccentCyan, SaveSelectedScanAsWaypoint);
+            btnPinWp.ForeColor = Color.Black;
+
+            grpScanner.Controls.AddRange(new Control[]
+            {
+                lblChest, _txtChestSearch, btnScanChests, btnClearScan,
+                _lblScanStatus, _chkShowScanPins, _lstScanResults,
+                btnTpScan, btnZoomScan, btnPinWp
+            });
+            Controls.Add(grpScanner);
+        }
+
+        private void AddScanBtn(Control parent, string text, int x, int y, int w, Color bg, WorldScanTarget target, bool darkText = false)
+        {
+            var btn = DarkTheme.CreateButton(text, x, y, w, 25, bg, () => RunFeatureScan(target, text));
+            btn.Font = DarkTheme.FontTiny;
+            if (darkText)
+            {
+                btn.ForeColor = Color.Black;
+            }
+            parent.Controls.Add(btn);
+        }
+
+        private void RunChestSearch()
+        {
+            string q = _txtChestSearch.Text.Trim();
+            _lblScanStatus.Text = string.IsNullOrEmpty(q) ? "Scanning all chests..." : $"Scanning chests for '{q}'...";
+            WorldMapScanner.RequestChestScan(q, ApplyScanBatchAsync);
+        }
+
+        private void RunFeatureScan(WorldScanTarget target, string label)
+        {
+            _lblScanStatus.Text = $"Scanning world for {label}...";
+            WorldMapScanner.RequestFeatureScan(target, ApplyScanBatchAsync);
+        }
+
+        private void ApplyScanBatchAsync(WorldScanBatch batch)
+        {
+            if (IsDisposed || !IsHandleCreated)
+            {
+                return;
+            }
+
+            try
+            {
+                BeginInvoke(new Action(() => ApplyScanBatch(batch)));
+            }
+            catch
+            {
+            }
+        }
+
+        private void ApplyScanBatch(WorldScanBatch batch)
+        {
+            _lblScanStatus.Text = batch.Summary;
+            _canvas.ScanPins = batch.Pins;
+            _canvas.SelectedScanIndex = batch.Pins.Count > 0 ? 0 : -1;
+
+            _lstScanResults.BeginUpdate();
+            _lstScanResults.Items.Clear();
+            foreach (WorldScanPin pin in batch.Pins)
+            {
+                _lstScanResults.Items.Add(pin);
+            }
+            _lstScanResults.EndUpdate();
+
+            if (_lstScanResults.Items.Count > 0)
+            {
+                _lstScanResults.SelectedIndex = 0;
+            }
+            else
+            {
+                _canvas.Invalidate();
+            }
+
+            if (_canvas.LastResult == null)
+            {
+                RequestMapUpdate();
+            }
+        }
+
+        private void ClearScanResults()
+        {
+            _canvas.ScanPins = null;
+            _canvas.SelectedScanIndex = -1;
+            _lstScanResults.Items.Clear();
+            _lblScanStatus.Text = "Scanner: Pins cleared";
+            _canvas.Invalidate();
+        }
+
+        private void OnScanResultSelected()
+        {
+            if (_lstScanResults.SelectedItem is WorldScanPin pin)
+            {
+                _canvas.SelectedScanIndex = _lstScanResults.SelectedIndex;
+                PlacePin(pin.TileX, pin.TileY);
+            }
+        }
+
+        private void TeleportSelectedScanResult()
+        {
+            if (_lstScanResults.SelectedItem is WorldScanPin pin && ModRuntime.IsFullModeActive)
+            {
+                PlacePin(pin.TileX, pin.TileY);
+                GameActions.EnqueueTeleportToTile(pin.TileX, pin.TileY, pin.Title);
+            }
+        }
+
+        private void ZoomToSelectedScanResult()
+        {
+            if (_lstScanResults.SelectedItem is WorldScanPin pin)
+            {
+                PlacePin(pin.TileX, pin.TileY);
+                _zoom = 4f;
+                _viewCenterX = pin.TileX;
+                _viewCenterY = pin.TileY;
+                AutoScrollPosition = Point.Empty;
+                RequestMapUpdate();
+            }
+        }
+
+        private void SaveSelectedScanAsWaypoint()
+        {
+            if (_lstScanResults.SelectedItem is WorldScanPin pin)
+            {
+                string label = string.IsNullOrEmpty(pin.Detail) ? pin.Title : $"{pin.Title} ({pin.Detail})";
+                if (label.Length > 26)
+                {
+                    label = label.Substring(0, 26);
+                }
+
+                var entry = new WaypointEntry(label, pin.TileX, pin.TileY);
+                _cmbWaypoints.Items.Add(entry);
+                _cmbWaypoints.SelectedItem = entry;
+            }
         }
 
         public void OnTabSelected()

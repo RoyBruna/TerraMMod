@@ -279,7 +279,7 @@ namespace TerrariaModMenu.Core.UI
 
             RegisterSection(new SidebarSection(
                 "map", "World", "Interactive Map",
-                "Full revealed world canvas, pin teleport, zoom, radar and waypoints",
+                "Revealed world map, chest & structure scanner, pin teleport and waypoints",
                 DarkTheme.AccentCyan, _mapTab, () => _mapTab.OnTabSelected(), safeMode));
 
             RegisterSection(new SidebarSection(
