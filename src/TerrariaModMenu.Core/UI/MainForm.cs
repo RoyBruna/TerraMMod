@@ -41,6 +41,7 @@ namespace TerrariaModMenu.Core.UI
         private readonly EntitiesChaosTab _entitiesTab;
         private readonly SpawnerWorldTab _spawnerTab;
         private readonly MapTab _mapTab;
+        private readonly WorldDirectorTab _worldDirectorTab;
         private readonly SettingsTab _settingsTab;
 
         private Control? _activeBody;
@@ -242,6 +243,7 @@ namespace TerrariaModMenu.Core.UI
             _entitiesTab = new EntitiesChaosTab();
             _spawnerTab = new SpawnerWorldTab();
             _mapTab = new MapTab();
+            _worldDirectorTab = new WorldDirectorTab();
             _settingsTab = new SettingsTab(this, ResetAllDefaults, ReloadHooksLive, ToggleHooksAttached, Close);
 
             if (safeMode)
@@ -255,6 +257,7 @@ namespace TerrariaModMenu.Core.UI
                 ApplySafeModeLock(_entitiesTab);
                 ApplySafeModeLock(_spawnerTab);
                 ApplySafeModeLock(_mapTab);
+                ApplySafeModeLock(_worldDirectorTab);
             }
 
             RegisterSection(new SidebarSection(
@@ -281,6 +284,11 @@ namespace TerrariaModMenu.Core.UI
                 "map", "World", "Interactive Map",
                 "Revealed map, scanner overlay and auto-saved per-world waypoints",
                 DarkTheme.AccentCyan, _mapTab, () => _mapTab.OnTabSelected(), safeMode));
+
+            RegisterSection(new SidebarSection(
+                "worlddirector", "World", "World & Events",
+                "Live event director, difficulty, weather, boss flags and biome purifier",
+                DarkTheme.AccentAmber, _worldDirectorTab, () => _worldDirectorTab.RefreshTelemetry(), safeMode));
 
             RegisterSection(new SidebarSection(
                 "entities", "World", "Entities & Chaos",
@@ -539,6 +547,10 @@ namespace TerrariaModMenu.Core.UI
                 else if (_entitiesTab.Visible)
                 {
                     _entitiesTab.RefreshTelemetry();
+                }
+                else if (_worldDirectorTab.Visible)
+                {
+                    _worldDirectorTab.RefreshTelemetry();
                 }
             }
             catch (Exception ex)
