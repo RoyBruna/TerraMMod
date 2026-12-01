@@ -33,6 +33,7 @@ namespace TerrariaModMenu.Core.Patches
             FishingPatches.Install(_harmony);
             PlayerAndPotionPatches.Install(_harmony);
             WorldAndVisualPatches.Install(_harmony);
+            EconomyReforgePatches.Install(_harmony);
 
             ModLogger.Info($"Harmony installation complete: {InstalledPatches.Count} active, {FailedPatches.Count} failed.");
         }

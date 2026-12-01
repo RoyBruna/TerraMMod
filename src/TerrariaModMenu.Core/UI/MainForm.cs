@@ -35,6 +35,7 @@ namespace TerrariaModMenu.Core.UI
         private readonly Panel _contentContainer;
 
         private readonly SurvivalTab _survivalTab;
+        private readonly CharacterEconomyTab _characterTab;
         private readonly CombatTab _combatTab;
         private readonly SummonerTab _summonerTab;
         private readonly FishingTab _fishingTab;
@@ -258,6 +259,7 @@ namespace TerrariaModMenu.Core.UI
             rightShell.Controls.Add(_sectionHeader);
 
             _survivalTab = new SurvivalTab();
+            _characterTab = new CharacterEconomyTab();
             _combatTab = new CombatTab();
             _summonerTab = new SummonerTab();
             _fishingTab = new FishingTab();
@@ -272,6 +274,7 @@ namespace TerrariaModMenu.Core.UI
             if (safeMode)
             {
                 ApplySafeModeLock(_survivalTab);
+                ApplySafeModeLock(_characterTab);
                 ApplySafeModeLock(_combatTab);
                 ApplySafeModeLock(_summonerTab);
                 ApplySafeModeLock(_fishingTab);
@@ -287,6 +290,11 @@ namespace TerrariaModMenu.Core.UI
                 "survival", "Player", "Survival",
                 "God mode, flight, NoClip and player stat multipliers",
                 DarkTheme.AccentGreen, _survivalTab, null, safeMode));
+
+            RegisterSection(new SidebarSection(
+                "character", "Player", "Char. & Economy",
+                "Free shops, perfect reforge, coins and permanent character upgrades",
+                DarkTheme.AccentAmber, _characterTab, () => _characterTab.RefreshTelemetry(), safeMode));
 
             RegisterSection(new SidebarSection(
                 "potions", "Player", "Potions & Buffs",
@@ -477,6 +485,7 @@ namespace TerrariaModMenu.Core.UI
         private void SyncAllTabsFromConfig()
         {
             _survivalTab.SyncFromConfig();
+            _characterTab.SyncFromConfig();
             _combatTab.SyncFromConfig();
             _summonerTab.SyncFromConfig();
             _fishingTab.SyncFromConfig();
@@ -625,6 +634,10 @@ namespace TerrariaModMenu.Core.UI
                 else if (_worldDirectorTab.Visible)
                 {
                     _worldDirectorTab.RefreshTelemetry();
+                }
+                else if (_characterTab.Visible)
+                {
+                    _characterTab.RefreshTelemetry();
                 }
             }
             catch (Exception ex)

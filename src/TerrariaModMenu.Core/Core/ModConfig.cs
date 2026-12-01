@@ -127,6 +127,11 @@ namespace TerrariaModMenu.Core.Core
         public volatile int SelectedSpawnNpcCount = 1;
         public volatile int SelectedSpawnLocationMode = 0;
 
+        public volatile bool FreeNpcShops;
+        public volatile bool FreeReforge;
+        public volatile bool ForceReforgePrefixEnabled;
+        public volatile int ForcedReforgePrefixId = -100;
+
         public bool TryGetRapidFireTicks(ItemCategory category, out int maxTicks)
         {
             switch (category)
@@ -196,6 +201,14 @@ namespace TerrariaModMenu.Core.Core
             ChaosEnemyMagnetToCursor = false;
             ChaosItemVacuum = false;
             HotkeySpawnNpcAtCursor = false;
+        }
+
+        public void ResetEconomyOnly()
+        {
+            FreeNpcShops = false;
+            FreeReforge = false;
+            ForceReforgePrefixEnabled = false;
+            ForcedReforgePrefixId = -100;
         }
 
         public void ResetAll()
@@ -271,6 +284,7 @@ namespace TerrariaModMenu.Core.Core
             ResetFishingOnly();
             ResetSummonerOnly();
             ResetChaosOnly();
+            ResetEconomyOnly();
         }
     }
 }
