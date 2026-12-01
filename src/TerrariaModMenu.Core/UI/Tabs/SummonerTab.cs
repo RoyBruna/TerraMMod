@@ -10,33 +10,35 @@ namespace TerrariaModMenu.Core.UI.Tabs
         private readonly Label _lblCountInfo;
         private readonly Label _lblWhipInfo;
 
-        private readonly TrackBar _barMaxMinions;
-        private readonly TrackBar _barMaxSentries;
-        private readonly TrackBar _barSummonDmg;
-        private readonly TrackBar _barMinionKb;
+        private readonly DarkSlider _barMaxMinions;
+        private readonly DarkSlider _barMaxSentries;
+        private readonly DarkSlider _barSummonDmg;
+        private readonly DarkSlider _barMinionKb;
 
-        private readonly TrackBar _barWhipRange;
-        private readonly TrackBar _barWhipSpeed;
-        private readonly TrackBar _barMaxTags;
-        private readonly TrackBar _barTagDuration;
+        private readonly DarkSlider _barWhipRange;
+        private readonly DarkSlider _barWhipSpeed;
+        private readonly DarkSlider _barMaxTags;
+        private readonly DarkSlider _barTagDuration;
 
         public SummonerTab()
         {
             Dock = DockStyle.Fill;
             BackColor = DarkTheme.BgWindow;
             AutoScroll = true;
+            AutoScrollMargin = new Size(0, 14);
             Padding = new Padding(8);
 
             var cfg = ModConfig.Instance;
 
-            var grpTelemetry = DarkTheme.CreateGroup("Live Summoner Telemetry", 8, 8, 538, 66);
+            var grpTelemetry = DarkTheme.CreateGroup("Live Summoner Telemetry", 8, 8, 538, 72, DarkTheme.AccentPurple);
 
             _lblCountInfo = new Label
             {
                 Text = "Minions: 0 active (0.0 / - slots) | Sentries: 0 / -",
-                Location = new Point(12, 22),
+                Location = new Point(12, 28),
                 Size = new Size(514, 18),
                 ForeColor = DarkTheme.AccentPurple,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontMono,
                 UseMnemonic = false
             };
@@ -44,9 +46,10 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _lblWhipInfo = new Label
             {
                 Text = "Summon DMG: - | Whip Range: - | Whip Speed: -",
-                Location = new Point(12, 42),
+                Location = new Point(12, 48),
                 Size = new Size(514, 18),
                 ForeColor = DarkTheme.AccentCyan,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontMono,
                 UseMnemonic = false
             };
@@ -54,50 +57,50 @@ namespace TerrariaModMenu.Core.UI.Tabs
             grpTelemetry.Controls.AddRange(new Control[] { _lblCountInfo, _lblWhipInfo });
             Controls.Add(grpTelemetry);
 
-            var grpArmy = DarkTheme.CreateGroup("Minion & Sentry Army Limits", 8, 80, 538, 152);
+            var grpArmy = DarkTheme.CreateGroup("Minion & Sentry Army Limits", 8, 88, 538, 158, DarkTheme.AccentPurple);
 
-            (_barMaxMinions, _) = DarkTheme.CreateSliderRow(grpArmy, "Bonus Max Minions", 12, 24, 244, 0, 100, cfg.BonusMaxMinions,
-                v => $"+{v}", v => cfg.BonusMaxMinions = v);
+            (_barMaxMinions, _) = DarkTheme.CreateSliderRow(grpArmy, "Bonus Max Minions", 12, 30, 244, 0, 100, cfg.BonusMaxMinions,
+                v => $"+{v}", v => cfg.BonusMaxMinions = v, DarkTheme.AccentPurple);
 
-            (_barMaxSentries, _) = DarkTheme.CreateSliderRow(grpArmy, "Bonus Max Sentries / Turrets", 12, 68, 244, 0, 50, cfg.BonusMaxSentries,
-                v => $"+{v}", v => cfg.BonusMaxSentries = v);
+            (_barMaxSentries, _) = DarkTheme.CreateSliderRow(grpArmy, "Bonus Max Sentries / Turrets", 12, 74, 244, 0, 50, cfg.BonusMaxSentries,
+                v => $"+{v}", v => cfg.BonusMaxSentries = v, DarkTheme.AccentPurple);
 
-            (_barSummonDmg, _) = DarkTheme.CreateSliderRow(grpArmy, "Summon Damage Multiplier", 280, 24, 244, 10, 100, (int)(cfg.SummonDamageMultiplier * 10f),
-                v => $"{v / 10f:0.0}x", v => cfg.SummonDamageMultiplier = v / 10f);
+            (_barSummonDmg, _) = DarkTheme.CreateSliderRow(grpArmy, "Summon Damage Multiplier", 280, 30, 244, 10, 100, (int)(cfg.SummonDamageMultiplier * 10f),
+                v => $"{v / 10f:0.0}x", v => cfg.SummonDamageMultiplier = v / 10f, DarkTheme.AccentAmber);
 
-            (_barMinionKb, _) = DarkTheme.CreateSliderRow(grpArmy, "Bonus Minion Knockback", 280, 68, 244, 0, 150, (int)(cfg.BonusMinionKnockback * 10f),
-                v => $"+{v / 10f:0.0}", v => cfg.BonusMinionKnockback = v / 10f);
+            (_barMinionKb, _) = DarkTheme.CreateSliderRow(grpArmy, "Bonus Minion Knockback", 280, 74, 244, 0, 150, (int)(cfg.BonusMinionKnockback * 10f),
+                v => $"+{v / 10f:0.0}", v => cfg.BonusMinionKnockback = v / 10f, DarkTheme.AccentAmber);
 
-            var btnPreset10 = DarkTheme.CreateButton("Squad (+10 / +5)", 12, 114, 166, 28, DarkTheme.AccentBlue, () => ApplyArmyPreset(10, 5));
-            var btnPreset50 = DarkTheme.CreateButton("Legion (+50 / +20)", 186, 114, 166, 28, DarkTheme.AccentPurple, () => ApplyArmyPreset(50, 20));
-            var btnPreset100 = DarkTheme.CreateButton("Max Army (+100 / +50)", 360, 114, 166, 28, DarkTheme.AccentAmber, () => ApplyArmyPreset(100, 50));
+            var btnPreset10 = DarkTheme.CreateButton("Squad (+10 / +5)", 12, 120, 166, 28, DarkTheme.AccentBlue, () => ApplyArmyPreset(10, 5));
+            var btnPreset50 = DarkTheme.CreateButton("Legion (+50 / +20)", 186, 120, 166, 28, DarkTheme.AccentPurple, () => ApplyArmyPreset(50, 20));
+            var btnPreset100 = DarkTheme.CreateButton("Max Army (+100 / +50)", 360, 120, 166, 28, DarkTheme.AccentAmber, () => ApplyArmyPreset(100, 50));
             btnPreset100.ForeColor = Color.Black;
 
             grpArmy.Controls.AddRange(new Control[] { btnPreset10, btnPreset50, btnPreset100 });
             Controls.Add(grpArmy);
 
-            var grpWhips = DarkTheme.CreateGroup("Whip Speed, Range & Tag Stacking", 8, 238, 538, 120);
+            var grpWhips = DarkTheme.CreateGroup("Whip Speed, Range & Tag Stacking", 8, 254, 538, 126, DarkTheme.AccentCyan);
 
-            (_barWhipRange, _) = DarkTheme.CreateSliderRow(grpWhips, "Whip Range Multiplier", 12, 24, 244, 10, 50, (int)(cfg.WhipRangeMultiplier * 10f),
-                v => $"{v / 10f:0.0}x", v => cfg.WhipRangeMultiplier = v / 10f);
+            (_barWhipRange, _) = DarkTheme.CreateSliderRow(grpWhips, "Whip Range Multiplier", 12, 30, 244, 10, 50, (int)(cfg.WhipRangeMultiplier * 10f),
+                v => $"{v / 10f:0.0}x", v => cfg.WhipRangeMultiplier = v / 10f, DarkTheme.AccentCyan);
 
-            (_barWhipSpeed, _) = DarkTheme.CreateSliderRow(grpWhips, "Whip Attack Speed", 12, 68, 244, 10, 50, (int)(cfg.WhipSpeedMultiplier * 10f),
-                v => $"{v / 10f:0.0}x", v => cfg.WhipSpeedMultiplier = v / 10f);
+            (_barWhipSpeed, _) = DarkTheme.CreateSliderRow(grpWhips, "Whip Attack Speed", 12, 74, 244, 10, 50, (int)(cfg.WhipSpeedMultiplier * 10f),
+                v => $"{v / 10f:0.0}x", v => cfg.WhipSpeedMultiplier = v / 10f, DarkTheme.AccentCyan);
 
-            (_barMaxTags, _) = DarkTheme.CreateSliderRow(grpWhips, "Bonus Whip Tag Stacks", 280, 24, 244, 0, 10, cfg.BonusMaxWhipTags,
-                v => $"+{v}", v => cfg.BonusMaxWhipTags = v);
+            (_barMaxTags, _) = DarkTheme.CreateSliderRow(grpWhips, "Bonus Whip Tag Stacks", 280, 30, 244, 0, 10, cfg.BonusMaxWhipTags,
+                v => $"+{v}", v => cfg.BonusMaxWhipTags = v, DarkTheme.AccentCyan);
 
-            (_barTagDuration, _) = DarkTheme.CreateSliderRow(grpWhips, "Bonus Tag Duration", 280, 68, 244, 0, 30, (int)cfg.BonusWhipTagDuration,
-                v => $"+{v}s", v => cfg.BonusWhipTagDuration = v);
+            (_barTagDuration, _) = DarkTheme.CreateSliderRow(grpWhips, "Bonus Tag Duration", 280, 74, 244, 0, 30, (int)cfg.BonusWhipTagDuration,
+                v => $"+{v}s", v => cfg.BonusWhipTagDuration = v, DarkTheme.AccentCyan);
 
             Controls.Add(grpWhips);
 
-            var grpActions = DarkTheme.CreateGroup("Quick Summoner Actions", 8, 364, 538, 94);
+            var grpActions = DarkTheme.CreateGroup("Quick Summoner Actions", 8, 388, 538, 100, DarkTheme.AccentAmber);
 
-            var btnBuffs = DarkTheme.CreateButton("Summoner Buffs (30m)", 12, 22, 166, 28, DarkTheme.AccentPurple, GameActions.EnqueueApplySummonerBuffs);
-            var btnClearMinions = DarkTheme.CreateButton("Despawn Minions", 186, 22, 166, 28, DarkTheme.AccentRed, GameActions.EnqueueDespawnAllMinions);
-            var btnClearSentries = DarkTheme.CreateButton("Despawn Sentries", 360, 22, 166, 28, DarkTheme.AccentRed, GameActions.EnqueueDespawnAllSentries);
-            var btnReset = DarkTheme.CreateButton("Reset Summoner Defaults", 12, 56, 514, 28, DarkTheme.BgInput, () =>
+            var btnBuffs = DarkTheme.CreateButton("Summoner Buffs (30m)", 12, 28, 166, 28, DarkTheme.AccentPurple, GameActions.EnqueueApplySummonerBuffs);
+            var btnClearMinions = DarkTheme.CreateButton("Despawn Minions", 186, 28, 166, 28, DarkTheme.AccentRed, GameActions.EnqueueDespawnAllMinions);
+            var btnClearSentries = DarkTheme.CreateButton("Despawn Sentries", 360, 28, 166, 28, DarkTheme.AccentRed, GameActions.EnqueueDespawnAllSentries);
+            var btnReset = DarkTheme.CreateButton("Reset Summoner Defaults", 12, 62, 514, 28, DarkTheme.BgInput, () =>
             {
                 ModConfig.Instance.ResetSummonerOnly();
                 SyncFromConfig();
@@ -148,6 +151,6 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _barTagDuration.Value = Clamp(_barTagDuration, (int)cfg.BonusWhipTagDuration);
         }
 
-        private static int Clamp(TrackBar bar, int value) => Math.Max(bar.Minimum, Math.Min(bar.Maximum, value));
+        private static int Clamp(DarkSlider bar, int value) => Math.Max(bar.Minimum, Math.Min(bar.Maximum, value));
     }
 }

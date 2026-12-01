@@ -23,11 +23,11 @@ namespace TerrariaModMenu.Core.UI.Tabs
         private readonly CheckBox _chkHoming;
         private readonly CheckBox _chkWallPierce;
         private readonly CheckBox _chkInfPierce;
-        private readonly TrackBar _barMultiCount;
-        private readonly TrackBar _barMultiSpread;
-        private readonly TrackBar _barHomingRange;
-        private readonly TrackBar _barHomingTurn;
-        private readonly TrackBar _barProjSpeed;
+        private readonly DarkSlider _barMultiCount;
+        private readonly DarkSlider _barMultiSpread;
+        private readonly DarkSlider _barHomingRange;
+        private readonly DarkSlider _barHomingTurn;
+        private readonly DarkSlider _barProjSpeed;
 
         private readonly Label _lblHeldInfo;
         private readonly NumericUpDown _numDmg;
@@ -44,103 +44,89 @@ namespace TerrariaModMenu.Core.UI.Tabs
             Dock = DockStyle.Fill;
             BackColor = DarkTheme.BgWindow;
             AutoScroll = true;
+            AutoScrollMargin = new Size(0, 14);
             Padding = new Padding(8);
 
             var cfg = ModConfig.Instance;
 
-            var grpRapid = DarkTheme.CreateGroup("Rapid Fire by Category (ticks/use)", 8, 8, 538, 224);
+            var grpRapid = DarkTheme.CreateGroup("Rapid Fire by Category (ticks/use)", 8, 8, 538, 228, DarkTheme.AccentRed);
 
-            _chkMelee = AddRapidRow(grpRapid, "Melee (Swords, Spears, Yoyos)", 12, 24, cfg.RapidFireMelee, cfg.RapidFireMeleeTicks,
+            _chkMelee = AddRapidRow(grpRapid, "Melee (Swords, Spears, Yoyos)", 12, 30, cfg.RapidFireMelee, cfg.RapidFireMeleeTicks,
                 v => cfg.RapidFireMelee = v, t => cfg.RapidFireMeleeTicks = t);
-            _chkRanged = AddRapidRow(grpRapid, "Ranged (Bows, Guns, Launchers)", 12, 56, cfg.RapidFireRanged, cfg.RapidFireRangedTicks,
+            _chkRanged = AddRapidRow(grpRapid, "Ranged (Bows, Guns, Launchers)", 12, 62, cfg.RapidFireRanged, cfg.RapidFireRangedTicks,
                 v => cfg.RapidFireRanged = v, t => cfg.RapidFireRangedTicks = t);
-            _chkMagic = AddRapidRow(grpRapid, "Magic & Summon (Staves, Tomes)", 12, 88, cfg.RapidFireMagic, cfg.RapidFireMagicTicks,
+            _chkMagic = AddRapidRow(grpRapid, "Magic & Summon (Staves, Tomes)", 12, 94, cfg.RapidFireMagic, cfg.RapidFireMagicTicks,
                 v => cfg.RapidFireMagic = v, t => cfg.RapidFireMagicTicks = t);
-            _chkThrow = AddRapidRow(grpRapid, "Throwables (Grenades, Bombs, Shurikens)", 12, 120, cfg.RapidFireThrowables, cfg.RapidFireThrowablesTicks,
+            _chkThrow = AddRapidRow(grpRapid, "Throwables (Grenades, Bombs, Shurikens)", 12, 126, cfg.RapidFireThrowables, cfg.RapidFireThrowablesTicks,
                 v => cfg.RapidFireThrowables = v, t => cfg.RapidFireThrowablesTicks = t);
-            _chkTools = AddRapidRow(grpRapid, "Tools (Pickaxes, Axes, Hammers)", 12, 152, cfg.RapidFireTools, cfg.RapidFireToolsTicks,
+            _chkTools = AddRapidRow(grpRapid, "Tools (Pickaxes, Axes, Hammers)", 12, 158, cfg.RapidFireTools, cfg.RapidFireToolsTicks,
                 v => cfg.RapidFireTools = v, t => cfg.RapidFireToolsTicks = t);
-            _chkBlocks = AddRapidRow(grpRapid, "Blocks & Walls", 12, 184, cfg.RapidFireBlocks, cfg.RapidFireBlocksTicks,
+            _chkBlocks = AddRapidRow(grpRapid, "Blocks & Walls", 12, 190, cfg.RapidFireBlocks, cfg.RapidFireBlocksTicks,
                 v => cfg.RapidFireBlocks = v, t => cfg.RapidFireBlocksTicks = t);
 
             Controls.Add(grpRapid);
 
-            var grpExtras = DarkTheme.CreateGroup("Ammo & Consumables", 8, 238, 538, 68);
-            _chkAutoReuse = DarkTheme.CreateCheck("Force Auto-Reuse All", 12, 22, cfg.ForceAutoReuseAll, v => cfg.ForceAutoReuseAll = v);
-            _chkInfAmmo = DarkTheme.CreateCheck("Infinite Ammo", 190, 22, cfg.InfiniteAmmo, v => cfg.InfiniteAmmo = v);
-            _chkInfThrow = DarkTheme.CreateCheck("Infinite Throwables (Grenades/Bombs)", 12, 44, cfg.InfiniteThrowables, v => cfg.InfiniteThrowables = v);
-            _chkInfBlocks = DarkTheme.CreateCheck("Infinite Blocks / Walls", 270, 44, cfg.InfiniteBlocks, v => cfg.InfiniteBlocks = v);
+            var grpExtras = DarkTheme.CreateGroup("Ammo & Consumables", 8, 244, 538, 76, DarkTheme.AccentAmber);
+            _chkAutoReuse = DarkTheme.CreateCheck("Force Auto-Reuse All", 12, 30, cfg.ForceAutoReuseAll, v => cfg.ForceAutoReuseAll = v, null, null, DarkTheme.AccentAmber);
+            _chkInfAmmo = DarkTheme.CreateCheck("Infinite Ammo", 270, 30, cfg.InfiniteAmmo, v => cfg.InfiniteAmmo = v, null, null, DarkTheme.AccentAmber);
+            _chkInfThrow = DarkTheme.CreateCheck("Infinite Throwables (Grenades/Bombs)", 12, 52, cfg.InfiniteThrowables, v => cfg.InfiniteThrowables = v, null, null, DarkTheme.AccentAmber);
+            _chkInfBlocks = DarkTheme.CreateCheck("Infinite Blocks / Walls", 270, 52, cfg.InfiniteBlocks, v => cfg.InfiniteBlocks = v, null, null, DarkTheme.AccentAmber);
             grpExtras.Controls.AddRange(new Control[] { _chkAutoReuse, _chkInfAmmo, _chkInfThrow, _chkInfBlocks });
             Controls.Add(grpExtras);
 
-            var grpEditor = DarkTheme.CreateGroup("Held Item Inspector & Editor", 8, 312, 538, 148);
-            _lblHeldInfo = new Label
-            {
-                Text = "Held: (click Load Held Item)",
-                Location = new Point(12, 22),
-                Size = new Size(375, 20),
-                ForeColor = DarkTheme.AccentAmber,
-                Font = DarkTheme.FontMono
-            };
-            var btnLoad = DarkTheme.CreateButton("Load Held Item", 396, 18, 130, 26, DarkTheme.AccentBlue, LoadHeldItem);
+            var grpEditor = DarkTheme.CreateGroup("Held Item Inspector & Editor", 8, 328, 538, 158, DarkTheme.AccentBlue);
+            _lblHeldInfo = DarkTheme.CreateLabel("Held: (click Load Held Item)", 12, 32, 375, 20, DarkTheme.AccentAmber, DarkTheme.FontMono);
+            var btnLoad = DarkTheme.CreateButton("Load Held Item", 396, 28, 130, 26, DarkTheme.AccentBlue, LoadHeldItem);
             grpEditor.Controls.Add(_lblHeldInfo);
             grpEditor.Controls.Add(btnLoad);
 
-            _numDmg = AddField(grpEditor, "Damage:", 12, 52, 0, 999999, 100);
-            _numCrit = AddField(grpEditor, "Crit %:", 142, 52, 0, 100, 25);
-            _numUseTime = AddField(grpEditor, "UseTime:", 272, 52, 1, 200, 10);
-            _numUseAnim = AddField(grpEditor, "UseAnim:", 402, 52, 1, 200, 10);
+            _numDmg = AddField(grpEditor, "Damage:", 12, 62, 0, 999999, 100);
+            _numCrit = AddField(grpEditor, "Crit %:", 142, 62, 0, 100, 25);
+            _numUseTime = AddField(grpEditor, "UseTime:", 272, 62, 1, 200, 10);
+            _numUseAnim = AddField(grpEditor, "UseAnim:", 402, 62, 1, 200, 10);
 
-            _numShootSpd = AddField(grpEditor, "ProjSpd:", 12, 82, 0, 100, 16, 1);
-            _numKb = AddField(grpEditor, "KnockB:", 142, 82, 0, 100, 6, 1);
-            _numScale = AddField(grpEditor, "Scale:", 272, 82, 0.2m, 10m, 1.0m, 1);
-            _chkHeldAuto = new CheckBox
-            {
-                Text = "AutoReuse",
-                Location = new Point(404, 83),
-                AutoSize = true,
-                Checked = true,
-                ForeColor = DarkTheme.TextPrimary,
-                Font = DarkTheme.FontNormal
-            };
+            _numShootSpd = AddField(grpEditor, "ProjSpd:", 12, 92, 0, 100, 16, 1);
+            _numKb = AddField(grpEditor, "KnockB:", 142, 92, 0, 100, 6, 1);
+            _numScale = AddField(grpEditor, "Scale:", 272, 92, 0.2m, 10m, 1.0m, 1);
+            _chkHeldAuto = DarkTheme.CreateCheck("AutoReuse", 404, 93, true, _ => { }, null, null, DarkTheme.AccentBlue);
             grpEditor.Controls.Add(_chkHeldAuto);
 
-            var btnApply = DarkTheme.CreateButton("Apply Stats", 12, 112, 168, 28, DarkTheme.AccentGreen, ApplyHeldItem);
-            var btnOpPreset = DarkTheme.CreateButton("Overclock (10x)", 188, 112, 168, 28, DarkTheme.AccentPurple, MakeHeldItemOp);
-            var btnReset = DarkTheme.CreateButton("Restore Defaults", 364, 112, 162, 28, DarkTheme.AccentRed, GameActions.EnqueueResetHeldItem);
+            var btnApply = DarkTheme.CreateButton("Apply Stats", 12, 122, 168, 28, DarkTheme.AccentGreen, ApplyHeldItem);
+            var btnOpPreset = DarkTheme.CreateButton("Overclock (10x)", 188, 122, 168, 28, DarkTheme.AccentPurple, MakeHeldItemOp);
+            var btnReset = DarkTheme.CreateButton("Restore Defaults", 364, 122, 162, 28, DarkTheme.AccentRed, GameActions.EnqueueResetHeldItem);
             grpEditor.Controls.AddRange(new Control[] { btnApply, btnOpPreset, btnReset });
 
             Controls.Add(grpEditor);
 
-            var grpProj = DarkTheme.CreateGroup("Projectile Madness (Multishot, Homing & Wall-Pierce)", 8, 466, 538, 198);
+            var grpProj = DarkTheme.CreateGroup("Projectile Madness (Multishot, Homing & Wall-Pierce)", 8, 494, 538, 204, DarkTheme.AccentPurple);
 
-            _chkMultishot = DarkTheme.CreateCheck("Multishot / Shotgun Fan", 12, 24, cfg.ProjectileMultishotEnabled, v => cfg.ProjectileMultishotEnabled = v);
+            _chkMultishot = DarkTheme.CreateCheck("Multishot / Shotgun Fan", 12, 30, cfg.ProjectileMultishotEnabled, v => cfg.ProjectileMultishotEnabled = v, null, null, DarkTheme.AccentAmber);
             _chkMultishot.ForeColor = DarkTheme.AccentAmber;
             _chkMultishot.Font = DarkTheme.FontBold;
             grpProj.Controls.Add(_chkMultishot);
 
-            (_barMultiCount, _) = DarkTheme.CreateSliderRow(grpProj, "Projectiles per Shot", 12, 48, 244, 2, 10, cfg.ProjectileMultishotCount,
-                v => $"{v}x", v => cfg.ProjectileMultishotCount = v);
-            (_barMultiSpread, _) = DarkTheme.CreateSliderRow(grpProj, "Spread Cone Angle", 12, 92, 244, 5, 90, (int)cfg.ProjectileMultishotSpreadDeg,
-                v => $"{v} deg", v => cfg.ProjectileMultishotSpreadDeg = v);
+            (_barMultiCount, _) = DarkTheme.CreateSliderRow(grpProj, "Projectiles per Shot", 12, 54, 244, 2, 10, cfg.ProjectileMultishotCount,
+                v => $"{v}x", v => cfg.ProjectileMultishotCount = v, DarkTheme.AccentAmber);
+            (_barMultiSpread, _) = DarkTheme.CreateSliderRow(grpProj, "Spread Cone Angle", 12, 98, 244, 5, 90, (int)cfg.ProjectileMultishotSpreadDeg,
+                v => $"{v} deg", v => cfg.ProjectileMultishotSpreadDeg = v, DarkTheme.AccentAmber);
 
-            _chkHoming = DarkTheme.CreateCheck("Universal Homing", 280, 24, cfg.ProjectileUniversalHoming, v => cfg.ProjectileUniversalHoming = v);
+            _chkHoming = DarkTheme.CreateCheck("Universal Homing", 280, 30, cfg.ProjectileUniversalHoming, v => cfg.ProjectileUniversalHoming = v, null, null, DarkTheme.AccentCyan);
             _chkHoming.ForeColor = DarkTheme.AccentCyan;
             _chkHoming.Font = DarkTheme.FontBold;
             grpProj.Controls.Add(_chkHoming);
 
-            (_barHomingRange, _) = DarkTheme.CreateSliderRow(grpProj, "Homing Lock Range", 280, 48, 244, 400, 2400, (int)cfg.ProjectileHomingRange,
-                v => $"{v} px", v => cfg.ProjectileHomingRange = v);
-            (_barHomingTurn, _) = DarkTheme.CreateSliderRow(grpProj, "Homing Turn Strength", 280, 92, 244, 8, 45, (int)(cfg.ProjectileHomingTurn * 100f),
-                v => $"{v}%", v => cfg.ProjectileHomingTurn = v / 100f);
+            (_barHomingRange, _) = DarkTheme.CreateSliderRow(grpProj, "Homing Lock Range", 280, 54, 244, 400, 2400, (int)cfg.ProjectileHomingRange,
+                v => $"{v} px", v => cfg.ProjectileHomingRange = v, DarkTheme.AccentCyan);
+            (_barHomingTurn, _) = DarkTheme.CreateSliderRow(grpProj, "Homing Turn Strength", 280, 98, 244, 8, 45, (int)(cfg.ProjectileHomingTurn * 100f),
+                v => $"{v}%", v => cfg.ProjectileHomingTurn = v / 100f, DarkTheme.AccentCyan);
 
-            _chkWallPierce = DarkTheme.CreateCheck("Wall-Pierce (Through Blocks)", 12, 142, cfg.ProjectileNoTileCollide, v => cfg.ProjectileNoTileCollide = v);
-            _chkInfPierce = DarkTheme.CreateCheck("Infinite Enemy Pierce", 12, 166, cfg.ProjectileInfinitePierce, v => cfg.ProjectileInfinitePierce = v);
+            _chkWallPierce = DarkTheme.CreateCheck("Wall-Pierce (Through Blocks)", 12, 148, cfg.ProjectileNoTileCollide, v => cfg.ProjectileNoTileCollide = v, null, null, DarkTheme.AccentPurple);
+            _chkInfPierce = DarkTheme.CreateCheck("Infinite Enemy Pierce", 12, 172, cfg.ProjectileInfinitePierce, v => cfg.ProjectileInfinitePierce = v, null, null, DarkTheme.AccentPurple);
             grpProj.Controls.Add(_chkWallPierce);
             grpProj.Controls.Add(_chkInfPierce);
 
-            (_barProjSpeed, _) = DarkTheme.CreateSliderRow(grpProj, "Projectile Velocity", 280, 140, 244, 10, 40, (int)(cfg.ProjectileSpeedMultiplier * 10f),
-                v => $"{v / 10f:0.0}x", v => cfg.ProjectileSpeedMultiplier = v / 10f);
+            (_barProjSpeed, _) = DarkTheme.CreateSliderRow(grpProj, "Projectile Velocity", 280, 146, 244, 10, 40, (int)(cfg.ProjectileSpeedMultiplier * 10f),
+                v => $"{v / 10f:0.0}x", v => cfg.ProjectileSpeedMultiplier = v / 10f, DarkTheme.AccentPurple);
 
             Controls.Add(grpProj);
         }
@@ -149,26 +135,25 @@ namespace TerrariaModMenu.Core.UI.Tabs
             Control parent, string label, int x, int y, bool initChecked, int initTicks,
             Action<bool> onToggle, Action<int> onTicks)
         {
-            var chk = DarkTheme.CreateCheck(label, x, y + 3, initChecked, onToggle);
+            var chk = DarkTheme.CreateCheck(label, x, y + 2, initChecked, onToggle, null, null, DarkTheme.AccentRed);
             var lbl = new Label
             {
                 Text = $"{initTicks}t ({60 / Math.Max(1, initTicks)}/s)",
-                Location = new Point(445, y + 4),
+                Location = new Point(445, y + 3),
                 Size = new Size(84, 18),
                 TextAlign = ContentAlignment.TopRight,
                 ForeColor = DarkTheme.AccentAmber,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontMono
             };
-            var bar = new TrackBar
+            var bar = new DarkSlider
             {
-                AutoSize = false,
                 Location = new Point(282, y + 1),
-                Size = new Size(160, 22),
+                Size = new Size(160, 20),
                 Minimum = 1,
                 Maximum = 15,
                 Value = Math.Max(1, Math.Min(15, initTicks)),
-                TickStyle = TickStyle.None,
-                BackColor = parent.BackColor
+                AccentColor = DarkTheme.AccentRed
             };
             bar.ValueChanged += (_, _) =>
             {
@@ -183,14 +168,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
 
         private static NumericUpDown AddField(Control parent, string caption, int x, int y, decimal min, decimal max, decimal val, int decimals = 0)
         {
-            var lbl = new Label
-            {
-                Text = caption,
-                Location = new Point(x, y + 3),
-                Size = new Size(56, 18),
-                ForeColor = DarkTheme.TextSecondary,
-                Font = DarkTheme.FontNormal
-            };
+            var lbl = DarkTheme.CreateLabel(caption, x, y + 3, 56, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
             var num = DarkTheme.CreateNumeric(x + 56, y, 66, min, max, val, decimals);
             parent.Controls.Add(lbl);
             parent.Controls.Add(num);

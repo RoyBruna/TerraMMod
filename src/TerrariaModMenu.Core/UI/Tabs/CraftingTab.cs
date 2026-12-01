@@ -15,55 +15,44 @@ namespace TerrariaModMenu.Core.UI.Tabs
             Dock = DockStyle.Fill;
             BackColor = DarkTheme.BgWindow;
             AutoScroll = true;
+            AutoScrollMargin = new Size(0, 14);
             Padding = new Padding(8);
 
             var cfg = ModConfig.Instance;
 
-            var grpRules = DarkTheme.CreateGroup("Crafting Overrides", 8, 8, 538, 178);
+            var grpRules = DarkTheme.CreateGroup("Crafting Overrides", 8, 8, 538, 184, DarkTheme.AccentAmber);
 
             _chkNoStations = DarkTheme.CreateCheck(
                 "Ignore Crafting Stations (No Tables / Liquids / Biomes)",
-                14, 28, cfg.CraftIgnoreStations,
-                v => { cfg.CraftIgnoreStations = v; GameActions.EnqueueRefreshRecipes(); });
+                14, 32, cfg.CraftIgnoreStations,
+                v => { cfg.CraftIgnoreStations = v; GameActions.EnqueueRefreshRecipes(); },
+                null, null, DarkTheme.AccentBlue);
 
-            var lblDesc1 = new Label
-            {
-                Text = "Craft recipes using your inventory materials without needing nearby stations.",
-                Location = new Point(32, 50),
-                Size = new Size(490, 18),
-                ForeColor = DarkTheme.TextSecondary,
-                Font = DarkTheme.FontNormal
-            };
+            var lblDesc1 = DarkTheme.CreateLabel(
+                "Craft recipes using your inventory materials without needing nearby stations.",
+                32, 54, 490, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
 
             _chkFreeCraft = DarkTheme.CreateCheck(
                 "Free Crafting (Do Not Consume Ingredients)",
-                14, 76, cfg.CraftFreeNoConsume,
-                v => { cfg.CraftFreeNoConsume = v; GameActions.EnqueueRefreshRecipes(); });
+                14, 80, cfg.CraftFreeNoConsume,
+                v => { cfg.CraftFreeNoConsume = v; GameActions.EnqueueRefreshRecipes(); },
+                null, null, DarkTheme.AccentGreen);
 
-            var lblDesc2 = new Label
-            {
-                Text = "Crafts items without deducting ingredients from inventory or chests.",
-                Location = new Point(32, 98),
-                Size = new Size(490, 18),
-                ForeColor = DarkTheme.TextSecondary,
-                Font = DarkTheme.FontNormal
-            };
+            var lblDesc2 = DarkTheme.CreateLabel(
+                "Crafts items without deducting ingredients from inventory or chests.",
+                32, 102, 490, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
 
             _chkUnlockAll = DarkTheme.CreateCheck(
                 "Unlock All Recipes (Craft Anything Free)",
-                14, 124, cfg.CraftUnlockAllRecipes,
-                v => { cfg.CraftUnlockAllRecipes = v; GameActions.EnqueueRefreshRecipes(); });
+                14, 128, cfg.CraftUnlockAllRecipes,
+                v => { cfg.CraftUnlockAllRecipes = v; GameActions.EnqueueRefreshRecipes(); },
+                null, null, DarkTheme.AccentAmber);
             _chkUnlockAll.ForeColor = DarkTheme.AccentAmber;
             _chkUnlockAll.Font = DarkTheme.FontBold;
 
-            var lblDesc3 = new Label
-            {
-                Text = "Exposes every recipe in the crafting list with no station or material requirements.",
-                Location = new Point(32, 148),
-                Size = new Size(490, 18),
-                ForeColor = DarkTheme.TextSecondary,
-                Font = DarkTheme.FontNormal
-            };
+            var lblDesc3 = DarkTheme.CreateLabel(
+                "Exposes every recipe in the crafting list with no station or material requirements.",
+                32, 152, 490, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
 
             grpRules.Controls.AddRange(new Control[]
             {
@@ -71,9 +60,9 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(grpRules);
 
-            var grpPresets = DarkTheme.CreateGroup("Presets", 8, 196, 538, 118);
+            var grpPresets = DarkTheme.CreateGroup("Presets", 8, 200, 538, 120, DarkTheme.AccentPurple);
 
-            var btnVanilla = DarkTheme.CreateButton("Vanilla", 14, 28, 162, 36, DarkTheme.BgInput, () =>
+            var btnVanilla = DarkTheme.CreateButton("Vanilla", 14, 32, 162, 36, DarkTheme.BgInput, () =>
             {
                 _chkNoStations.Checked = false;
                 _chkFreeCraft.Checked = false;
@@ -81,7 +70,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 GameActions.EnqueueRefreshRecipes();
             });
 
-            var btnNoTable = DarkTheme.CreateButton("No Stations Only", 186, 28, 168, 36, DarkTheme.AccentBlue, () =>
+            var btnNoTable = DarkTheme.CreateButton("No Stations Only", 186, 32, 168, 36, DarkTheme.AccentBlue, () =>
             {
                 _chkNoStations.Checked = true;
                 _chkFreeCraft.Checked = false;
@@ -89,7 +78,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 GameActions.EnqueueRefreshRecipes();
             });
 
-            var btnGodCraft = DarkTheme.CreateButton("Unlock All + Free", 364, 28, 162, 36, DarkTheme.AccentPurple, () =>
+            var btnGodCraft = DarkTheme.CreateButton("Unlock All + Free", 364, 32, 162, 36, DarkTheme.AccentPurple, () =>
             {
                 _chkNoStations.Checked = true;
                 _chkFreeCraft.Checked = true;
@@ -97,7 +86,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 GameActions.EnqueueRefreshRecipes();
             });
 
-            var btnRefresh = DarkTheme.CreateButton("Refresh Recipe List", 14, 74, 512, 30, DarkTheme.AccentGreen, GameActions.EnqueueRefreshRecipes);
+            var btnRefresh = DarkTheme.CreateButton("Refresh Recipe List", 14, 78, 512, 30, DarkTheme.AccentGreen, GameActions.EnqueueRefreshRecipes);
             grpPresets.Controls.AddRange(new Control[] { btnVanilla, btnNoTable, btnGodCraft, btnRefresh });
             Controls.Add(grpPresets);
         }

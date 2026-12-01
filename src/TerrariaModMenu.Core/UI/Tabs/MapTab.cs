@@ -50,7 +50,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 g.FillRectangle(bg, ClientRectangle);
                 TextRenderer.DrawText(
                     g,
-                    "Join a world and click 'Render Full Map' to load the live interactive world map.",
+                    ModLocalization.T("Join a world and click 'Render Full Map' to load the live interactive world map."),
                     DarkTheme.FontNormal,
                     ClientRectangle,
                     DarkTheme.TextSecondary,
@@ -284,11 +284,11 @@ namespace TerrariaModMenu.Core.UI.Tabs
             AutoScrollMargin = new Size(0, 14);
             Padding = new Padding(8);
 
-            var grpMap = DarkTheme.CreateGroup("Interactive World Map (L-Click: Pin | R/Dbl-Click: TP | Wheel: Zoom)", 8, 6, 538, 294);
+            var grpMap = DarkTheme.CreateGroup("Interactive World Map (L-Click: Pin | R/Dbl-Click: TP | Wheel: Zoom)", 8, 6, 538, 302, DarkTheme.AccentCyan);
 
             _canvas = new MapCanvas
             {
-                Location = new Point(11, 20),
+                Location = new Point(11, 28),
                 Size = new Size(516, 204)
             };
 
@@ -308,9 +308,10 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _lblCoords = new Label
             {
                 Text = "Cursor: (-, -) | Layer: - | Zoom: 1.0x",
-                Location = new Point(12, 228),
+                Location = new Point(12, 236),
                 Size = new Size(280, 18),
                 ForeColor = DarkTheme.TextSecondary,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontMono,
                 UseMnemonic = false
             };
@@ -318,24 +319,25 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _lblPinStatus = new Label
             {
                 Text = "Pin: (none selected)",
-                Location = new Point(296, 228),
+                Location = new Point(296, 236),
                 Size = new Size(230, 18),
                 TextAlign = ContentAlignment.TopRight,
                 ForeColor = DarkTheme.AccentAmber,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontMono,
                 UseMnemonic = false
             };
 
-            var btnTpPin = DarkTheme.CreateButton("Teleport to Pin", 11, 250, 126, 32, DarkTheme.AccentGreen, TeleportToActivePin);
-            var btnRender = DarkTheme.CreateButton("Render Full Map", 143, 250, 118, 32, DarkTheme.AccentBlue, RequestMapUpdate);
-            var btnSyncIngame = DarkTheme.CreateButton("Reveal In-Game", 267, 250, 134, 32, DarkTheme.AccentAmber, () =>
+            var btnTpPin = DarkTheme.CreateButton("Teleport to Pin", 11, 258, 126, 32, DarkTheme.AccentGreen, TeleportToActivePin);
+            var btnRender = DarkTheme.CreateButton("Render Full Map", 143, 258, 118, 32, DarkTheme.AccentBlue, RequestMapUpdate);
+            var btnSyncIngame = DarkTheme.CreateButton("Reveal In-Game", 267, 258, 134, 32, DarkTheme.AccentAmber, () =>
             {
                 GameActions.EnqueueRevealFullMap();
                 RequestMapUpdate();
             });
             btnSyncIngame.ForeColor = Color.Black;
 
-            var btnResetView = DarkTheme.CreateButton("1x Full View", 407, 250, 120, 32, DarkTheme.BgInput, () =>
+            var btnResetView = DarkTheme.CreateButton("1x Full View", 407, 258, 120, 32, DarkTheme.BgInput, () =>
             {
                 _zoom = 1.0f;
                 _viewCenterX = 0;
@@ -359,20 +361,20 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 }
             };
 
-            var grpOptions = DarkTheme.CreateGroup("Map Controls & Radar Filters", 8, 304, 538, 72);
+            var grpOptions = DarkTheme.CreateGroup("Map Controls & Radar Filters", 8, 316, 538, 78, DarkTheme.AccentBlue);
 
-            _chkInstantTp = DarkTheme.CreateCheck("Instant TP on Left-Click", 12, 22, false, _ => { });
-            _chkAutoRefresh = DarkTheme.CreateCheck("Auto-Refresh (2.5s)", 184, 22, true, v => _refreshTimer.Enabled = v);
+            _chkInstantTp = DarkTheme.CreateCheck("Instant TP on Left-Click", 12, 28, false, _ => { }, null, null, DarkTheme.AccentGreen);
+            _chkAutoRefresh = DarkTheme.CreateCheck("Auto-Refresh (2.5s)", 194, 28, true, v => _refreshTimer.Enabled = v, null, null, DarkTheme.AccentCyan);
 
-            var chkLandmarks = DarkTheme.CreateCheck("Landmarks", 346, 22, true, v => { _canvas.ShowLandmarks = v; _canvas.Invalidate(); });
-            var chkNpcs = DarkTheme.CreateCheck("NPCs", 438, 22, true, v => { _canvas.ShowNpcs = v; _canvas.Invalidate(); });
-            var chkBosses = DarkTheme.CreateCheck("Bosses", 12, 45, true, v => { _canvas.ShowBosses = v; _canvas.Invalidate(); });
+            var chkLandmarks = DarkTheme.CreateCheck("Landmarks", 346, 28, true, v => { _canvas.ShowLandmarks = v; _canvas.Invalidate(); }, null, null, DarkTheme.AccentAmber);
+            var chkNpcs = DarkTheme.CreateCheck("NPCs", 442, 28, true, v => { _canvas.ShowNpcs = v; _canvas.Invalidate(); }, null, null, DarkTheme.AccentCyan);
+            var chkBosses = DarkTheme.CreateCheck("Bosses", 12, 51, true, v => { _canvas.ShowBosses = v; _canvas.Invalidate(); }, null, null, DarkTheme.AccentRed);
 
-            var btnZ2 = DarkTheme.CreateButton("2x", 184, 43, 42, 22, DarkTheme.BgInput, () => SetZoom(2f));
-            var btnZ4 = DarkTheme.CreateButton("4x", 230, 43, 42, 22, DarkTheme.BgInput, () => SetZoom(4f));
-            var btnZ8 = DarkTheme.CreateButton("8x", 276, 43, 42, 22, DarkTheme.BgInput, () => SetZoom(8f));
-            var btnZ16 = DarkTheme.CreateButton("16x", 322, 43, 46, 22, DarkTheme.BgInput, () => SetZoom(16f));
-            var btnFocusMe = DarkTheme.CreateButton("Center on Player", 376, 43, 150, 22, DarkTheme.AccentCyan, CenterOnPlayer);
+            var btnZ2 = DarkTheme.CreateButton("2x", 184, 49, 42, 22, DarkTheme.BgInput, () => SetZoom(2f));
+            var btnZ4 = DarkTheme.CreateButton("4x", 230, 49, 42, 22, DarkTheme.BgInput, () => SetZoom(4f));
+            var btnZ8 = DarkTheme.CreateButton("8x", 276, 49, 42, 22, DarkTheme.BgInput, () => SetZoom(8f));
+            var btnZ16 = DarkTheme.CreateButton("16x", 322, 49, 46, 22, DarkTheme.BgInput, () => SetZoom(16f));
+            var btnFocusMe = DarkTheme.CreateButton("Center on Player", 376, 49, 150, 22, DarkTheme.AccentCyan, CenterOnPlayer);
             btnFocusMe.ForeColor = Color.Black;
 
             grpOptions.Controls.AddRange(new Control[]
@@ -382,18 +384,18 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(grpOptions);
 
-            var grpDestinations = DarkTheme.CreateGroup("Quick Landmarks & Persistent Per-World Waypoints", 8, 380, 538, 106);
+            var grpDestinations = DarkTheme.CreateGroup("Quick Landmarks & Persistent Per-World Waypoints", 8, 402, 538, 112, DarkTheme.AccentPurple);
 
-            var btnSpawn = DarkTheme.CreateButton("Spawn", 12, 22, 68, 26, DarkTheme.BgInput, () => GameActions.EnqueueTeleportLandmark("Spawn"));
-            var btnBed = DarkTheme.CreateButton("Bed", 84, 22, 62, 26, DarkTheme.BgInput, () => GameActions.EnqueueTeleportLandmark("Bed"));
-            var btnDungeon = DarkTheme.CreateButton("Dungeon", 150, 22, 76, 26, DarkTheme.AccentPurple, () => GameActions.EnqueueTeleportLandmark("Dungeon"));
-            var btnDeath = DarkTheme.CreateButton("Last Death", 230, 22, 84, 26, DarkTheme.AccentRed, () => GameActions.EnqueueTeleportLandmark("Death"));
-            var btnOceanL = DarkTheme.CreateButton("West Sea", 318, 22, 72, 26, DarkTheme.AccentBlue, () => GameActions.EnqueueTeleportLandmark("LeftOcean"));
-            var btnOceanR = DarkTheme.CreateButton("East Sea", 394, 22, 72, 26, DarkTheme.AccentBlue, () => GameActions.EnqueueTeleportLandmark("RightOcean"));
-            var btnHell = DarkTheme.CreateButton("Hell", 470, 22, 56, 26, DarkTheme.AccentAmber, () => GameActions.EnqueueTeleportLandmark("Hell"));
+            var btnSpawn = DarkTheme.CreateButton("Spawn", 12, 28, 68, 26, DarkTheme.BgInput, () => GameActions.EnqueueTeleportLandmark("Spawn"));
+            var btnBed = DarkTheme.CreateButton("Bed", 84, 28, 62, 26, DarkTheme.BgInput, () => GameActions.EnqueueTeleportLandmark("Bed"));
+            var btnDungeon = DarkTheme.CreateButton("Dungeon", 150, 28, 76, 26, DarkTheme.AccentPurple, () => GameActions.EnqueueTeleportLandmark("Dungeon"));
+            var btnDeath = DarkTheme.CreateButton("Last Death", 230, 28, 84, 26, DarkTheme.AccentRed, () => GameActions.EnqueueTeleportLandmark("Death"));
+            var btnOceanL = DarkTheme.CreateButton("West Sea", 318, 28, 72, 26, DarkTheme.AccentBlue, () => GameActions.EnqueueTeleportLandmark("LeftOcean"));
+            var btnOceanR = DarkTheme.CreateButton("East Sea", 394, 28, 72, 26, DarkTheme.AccentBlue, () => GameActions.EnqueueTeleportLandmark("RightOcean"));
+            var btnHell = DarkTheme.CreateButton("Hell", 470, 28, 56, 26, DarkTheme.AccentAmber, () => GameActions.EnqueueTeleportLandmark("Hell"));
             btnHell.ForeColor = Color.Black;
 
-            _txtWaypointName = DarkTheme.CreateTextBox(12, 55, 128, "Pin 1");
+            _txtWaypointName = DarkTheme.CreateTextBox(12, 61, 128, "Pin 1");
             _txtWaypointName.KeyDown += (_, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
@@ -403,12 +405,12 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 }
             };
 
-            var btnSavePin = DarkTheme.CreateButton("Save Pin", 146, 54, 82, 24, DarkTheme.AccentCyan, SaveCurrentPinWaypoint);
+            var btnSavePin = DarkTheme.CreateButton("Save Pin", 146, 60, 82, 24, DarkTheme.AccentCyan, SaveCurrentPinWaypoint);
             btnSavePin.ForeColor = Color.Black;
 
             _cmbWaypoints = new ComboBox
             {
-                Location = new Point(234, 54),
+                Location = new Point(234, 60),
                 Size = new Size(192, 24),
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 BackColor = DarkTheme.BgInput,
@@ -418,24 +420,25 @@ namespace TerrariaModMenu.Core.UI.Tabs
             };
             _cmbWaypoints.SelectedIndexChanged += (_, _) => OnWaypointSelectionChanged();
 
-            var btnTpWp = DarkTheme.CreateButton("TP", 432, 54, 46, 24, DarkTheme.AccentGreen, TeleportSelectedWaypoint);
-            var btnDelWp = DarkTheme.CreateButton("Del", 482, 54, 44, 24, DarkTheme.BgInput, DeleteSelectedWaypoint);
+            var btnTpWp = DarkTheme.CreateButton("TP", 432, 60, 46, 24, DarkTheme.AccentGreen, TeleportSelectedWaypoint);
+            var btnDelWp = DarkTheme.CreateButton("Del", 482, 60, 44, 24, DarkTheme.BgInput, DeleteSelectedWaypoint);
 
             _lblWaypointStatus = new Label
             {
                 Text = "waypoints.json: Waiting for world load...",
-                Location = new Point(12, 84),
+                Location = new Point(12, 90),
                 Size = new Size(382, 16),
                 ForeColor = DarkTheme.TextSecondary,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontMono,
                 UseMnemonic = false
             };
 
-            _chkShowWaypoints = DarkTheme.CreateCheck("Show Waypoints", 402, 83, true, v =>
+            _chkShowWaypoints = DarkTheme.CreateCheck("Show Waypoints", 402, 89, true, v =>
             {
                 _canvas.ShowWaypoints = v;
                 _canvas.Invalidate();
-            });
+            }, null, null, DarkTheme.AccentCyan);
 
             grpDestinations.Controls.AddRange(new Control[]
             {
@@ -445,19 +448,11 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(grpDestinations);
 
-            var grpScanner = DarkTheme.CreateGroup("World Scanner Overlay (Chests, Structures & Resources)", 8, 492, 538, 248);
+            var grpScanner = DarkTheme.CreateGroup("World Scanner Overlay (Chests, Structures & Resources)", 8, 522, 538, 254, DarkTheme.AccentAmber);
 
-            var lblChest = new Label
-            {
-                Text = "Chest Item:",
-                Location = new Point(12, 25),
-                Size = new Size(74, 18),
-                ForeColor = DarkTheme.TextSecondary,
-                Font = DarkTheme.FontNormal,
-                UseMnemonic = false
-            };
+            var lblChest = DarkTheme.CreateLabel("Chest Item:", 12, 31, 74, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
 
-            _txtChestSearch = DarkTheme.CreateTextBox(88, 22, 222);
+            _txtChestSearch = DarkTheme.CreateTextBox(88, 28, 222);
             _txtChestSearch.KeyDown += (_, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
@@ -467,41 +462,42 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 }
             };
 
-            var btnScanChests = DarkTheme.CreateButton("Scan Chests", 316, 21, 114, 25, DarkTheme.AccentAmber, RunChestSearch);
+            var btnScanChests = DarkTheme.CreateButton("Scan Chests", 316, 27, 114, 25, DarkTheme.AccentAmber, RunChestSearch);
             btnScanChests.ForeColor = Color.Black;
-            var btnClearScan = DarkTheme.CreateButton("Clear Pins", 436, 21, 90, 25, DarkTheme.BgInput, ClearScanResults);
+            var btnClearScan = DarkTheme.CreateButton("Clear Pins", 436, 27, 90, 25, DarkTheme.BgInput, ClearScanResults);
 
-            AddScanBtn(grpScanner, "Shimmer", 12, 52, 98, DarkTheme.AccentPurple, WorldScanTarget.Shimmer);
-            AddScanBtn(grpScanner, "Life Crystal", 116, 52, 98, DarkTheme.AccentRed, WorldScanTarget.LifeCrystal);
-            AddScanBtn(grpScanner, "Life Fruit", 220, 52, 98, DarkTheme.AccentGreen, WorldScanTarget.LifeFruit);
-            AddScanBtn(grpScanner, "Plantera Bulb", 324, 52, 98, Color.FromArgb(219, 39, 119), WorldScanTarget.PlanteraBulb);
-            AddScanBtn(grpScanner, "Temple", 428, 52, 98, DarkTheme.AccentAmber, WorldScanTarget.LihzahrdTemple, true);
+            AddScanBtn(grpScanner, "Shimmer", 12, 58, 98, DarkTheme.AccentPurple, WorldScanTarget.Shimmer);
+            AddScanBtn(grpScanner, "Life Crystal", 116, 58, 98, DarkTheme.AccentRed, WorldScanTarget.LifeCrystal);
+            AddScanBtn(grpScanner, "Life Fruit", 220, 58, 98, DarkTheme.AccentGreen, WorldScanTarget.LifeFruit);
+            AddScanBtn(grpScanner, "Plantera Bulb", 324, 58, 98, Color.FromArgb(219, 39, 119), WorldScanTarget.PlanteraBulb);
+            AddScanBtn(grpScanner, "Temple", 428, 58, 98, DarkTheme.AccentAmber, WorldScanTarget.LihzahrdTemple, true);
 
-            AddScanBtn(grpScanner, "Sky Islands", 12, 82, 98, DarkTheme.AccentCyan, WorldScanTarget.FloatingIslands, true);
-            AddScanBtn(grpScanner, "Bee Larva", 116, 82, 98, DarkTheme.AccentAmber, WorldScanTarget.BeeHiveLarva, true);
-            AddScanBtn(grpScanner, "Orbs / Hearts", 220, 82, 98, DarkTheme.AccentPurple, WorldScanTarget.ShadowOrbsAndHearts);
-            AddScanBtn(grpScanner, "Sword Shrine", 324, 82, 98, DarkTheme.AccentBlue, WorldScanTarget.EnchantedSword);
-            AddScanBtn(grpScanner, "All Chests", 428, 82, 98, DarkTheme.BgInput, WorldScanTarget.AllChests);
+            AddScanBtn(grpScanner, "Sky Islands", 12, 88, 98, DarkTheme.AccentCyan, WorldScanTarget.FloatingIslands, true);
+            AddScanBtn(grpScanner, "Bee Larva", 116, 88, 98, DarkTheme.AccentAmber, WorldScanTarget.BeeHiveLarva, true);
+            AddScanBtn(grpScanner, "Orbs / Hearts", 220, 88, 98, DarkTheme.AccentPurple, WorldScanTarget.ShadowOrbsAndHearts);
+            AddScanBtn(grpScanner, "Sword Shrine", 324, 88, 98, DarkTheme.AccentBlue, WorldScanTarget.EnchantedSword);
+            AddScanBtn(grpScanner, "All Chests", 428, 88, 98, DarkTheme.BgInput, WorldScanTarget.AllChests);
 
             _lblScanStatus = new Label
             {
                 Text = "Scanner: Ready - search a chest item or pick a structure",
-                Location = new Point(12, 113),
+                Location = new Point(12, 119),
                 Size = new Size(392, 17),
                 ForeColor = DarkTheme.AccentCyan,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontMono,
                 UseMnemonic = false
             };
 
-            _chkShowScanPins = DarkTheme.CreateCheck("Show on Map", 412, 112, true, v =>
+            _chkShowScanPins = DarkTheme.CreateCheck("Show on Map", 412, 118, true, v =>
             {
                 _canvas.ShowScanOverlay = v;
                 _canvas.Invalidate();
-            });
+            }, null, null, DarkTheme.AccentAmber);
 
             _lstScanResults = new ListBox
             {
-                Location = new Point(12, 134),
+                Location = new Point(12, 140),
                 Size = new Size(514, 68),
                 BackColor = DarkTheme.BgInput,
                 ForeColor = DarkTheme.TextPrimary,
@@ -511,9 +507,9 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _lstScanResults.SelectedIndexChanged += (_, _) => OnScanResultSelected();
             _lstScanResults.DoubleClick += (_, _) => TeleportSelectedScanResult();
 
-            var btnTpScan = DarkTheme.CreateButton("Teleport to Result", 12, 208, 168, 26, DarkTheme.AccentGreen, TeleportSelectedScanResult);
-            var btnZoomScan = DarkTheme.CreateButton("Zoom 4x on Result", 186, 208, 168, 26, DarkTheme.AccentBlue, ZoomToSelectedScanResult);
-            var btnPinWp = DarkTheme.CreateButton("Save as Waypoint", 360, 208, 166, 26, DarkTheme.AccentCyan, SaveSelectedScanAsWaypoint);
+            var btnTpScan = DarkTheme.CreateButton("Teleport to Result", 12, 214, 168, 26, DarkTheme.AccentGreen, TeleportSelectedScanResult);
+            var btnZoomScan = DarkTheme.CreateButton("Zoom 4x on Result", 186, 214, 168, 26, DarkTheme.AccentBlue, ZoomToSelectedScanResult);
+            var btnPinWp = DarkTheme.CreateButton("Save as Waypoint", 360, 214, 166, 26, DarkTheme.AccentCyan, SaveSelectedScanAsWaypoint);
             btnPinWp.ForeColor = Color.Black;
 
             grpScanner.Controls.AddRange(new Control[]

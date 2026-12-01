@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using TerrariaModMenu.Core.Core;
@@ -19,8 +20,9 @@ namespace TerrariaModMenu.Core.UI
 
         private readonly Timer _telemetryTimer;
         private Timer? _fadeInTimer;
-        private readonly Label _lblStateBadge;
-        private readonly Label _lblHooksBadge;
+        private readonly StatusPill _pillLang;
+        private readonly StatusPill _pillHooks;
+        private readonly StatusPill _pillState;
         private readonly Label _lblPlayerInfo;
         private readonly Label _lblHeldInfo;
 
@@ -44,13 +46,16 @@ namespace TerrariaModMenu.Core.UI
         private readonly WorldDirectorTab _worldDirectorTab;
         private readonly SettingsTab _settingsTab;
 
+        private SidebarSection? _activeSection;
         private Control? _activeBody;
         private bool _prevInsertDown;
         private bool _prevF3Down;
         private bool _prevF4Down;
+        private int _langPollCounter;
 
         public MainForm()
         {
+            ModLocalization.SyncWithGameLanguage();
             bool safeMode = ModRuntime.CurrentMode == LaunchMode.Safe;
 
             Text = safeMode ? "TerraMMod [x86 - Safe Mode]" : "TerraMMod [x86 - Full Mode]";
@@ -78,6 +83,15 @@ namespace TerrariaModMenu.Core.UI
             };
             header.Paint += (_, e) =>
             {
+                using (var grad = new LinearGradientBrush(
+                    header.ClientRectangle,
+                    Color.FromArgb(26, 32, 46),
+                    Color.FromArgb(16, 19, 27),
+                    LinearGradientMode.Horizontal))
+                {
+                    e.Graphics.FillRectangle(grad, header.ClientRectangle);
+                }
+
                 using var pen = new Pen(DarkTheme.Border, 1);
                 e.Graphics.DrawLine(pen, 0, header.Height - 1, header.Width, header.Height - 1);
             };
@@ -96,6 +110,7 @@ namespace TerrariaModMenu.Core.UI
                 Text = "TERRARIA MOD MENU",
                 Font = DarkTheme.FontTitle,
                 ForeColor = DarkTheme.TextPrimary,
+                BackColor = Color.Transparent,
                 AutoSize = true,
                 UseMnemonic = false,
                 Location = new Point(52, 6)
@@ -106,41 +121,33 @@ namespace TerrariaModMenu.Core.UI
                 Text = safeMode ? "by RoyBruna  •  SAFE MODE" : "by RoyBruna  •  FULL MODE",
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 ForeColor = safeMode ? DarkTheme.AccentCyan : Color.FromArgb(220, 58, 58),
+                BackColor = Color.Transparent,
                 AutoSize = false,
-                Size = new Size(280, 17),
+                Size = new Size(250, 17),
                 UseMnemonic = false,
                 Location = new Point(53, 27)
             };
 
-            _lblHooksBadge = new Label
-            {
-                Text = safeMode ? "SAFE: 0 HOOKS" : $"HOOKS: {HarmonyManager.Installed.Count} OK",
-                Font = DarkTheme.FontMono,
-                ForeColor = safeMode ? DarkTheme.AccentCyan : (HarmonyManager.Failed.Count == 0 ? DarkTheme.AccentCyan : DarkTheme.AccentAmber),
-                AutoSize = false,
-                Size = new Size(134, 18),
-                TextAlign = ContentAlignment.MiddleRight,
-                UseMnemonic = false,
-                Location = new Point(464, 10)
-            };
+            _pillLang = new StatusPill(358, 10, 114, 21, true);
+            _pillLang.SetState($"LANG: {ModLocalization.ActiveBadgeText}", DarkTheme.AccentPurple);
+            _pillLang.Click += (_, _) => ModLocalization.CycleQuickLanguage();
+            var headerTip = new ToolTip();
+            headerTip.SetToolTip(_pillLang, "Click to switch language (Auto / ES / EN / PT)");
 
-            _lblStateBadge = new Label
-            {
-                Text = "MAIN MENU",
-                Font = DarkTheme.FontBold,
-                ForeColor = DarkTheme.AccentAmber,
-                AutoSize = false,
-                Size = new Size(138, 18),
-                TextAlign = ContentAlignment.MiddleRight,
-                UseMnemonic = false,
-                Location = new Point(602, 9)
-            };
+            _pillHooks = new StatusPill(478, 10, 120, 21);
+            _pillHooks.SetState(
+                safeMode ? "SAFE: 0 HOOKS" : $"HOOKS: {HarmonyManager.Installed.Count} OK",
+                safeMode ? DarkTheme.AccentCyan : (HarmonyManager.Failed.Count == 0 ? DarkTheme.AccentCyan : DarkTheme.AccentAmber));
+
+            _pillState = new StatusPill(604, 10, 136, 21);
+            _pillState.SetState(ModLocalization.T("MAIN MENU"), DarkTheme.AccentAmber);
 
             _lblPlayerInfo = new Label
             {
                 Text = "Player: - | World: - | HP: -/- | MP: -/- | DEF: -",
                 Font = DarkTheme.FontMono,
                 ForeColor = DarkTheme.TextPrimary,
+                BackColor = Color.Transparent,
                 AutoSize = false,
                 UseMnemonic = false,
                 Size = new Size(728, 18),
@@ -149,16 +156,20 @@ namespace TerrariaModMenu.Core.UI
 
             _lblHeldInfo = new Label
             {
-                Text = "Held: - | [INSERT] Hide/Show",
+                Text = ModLocalization.T("Held: - | [INSERT] Hide/Show"),
                 Font = DarkTheme.FontMono,
                 ForeColor = DarkTheme.TextSecondary,
+                BackColor = Color.Transparent,
                 AutoSize = false,
                 UseMnemonic = false,
                 Size = new Size(728, 18),
                 Location = new Point(12, 66)
             };
 
-            header.Controls.AddRange(new Control[] { picEmblem, lblTitle, lblCredit, _lblHooksBadge, _lblStateBadge, _lblPlayerInfo, _lblHeldInfo });
+            header.Controls.AddRange(new Control[]
+            {
+                picEmblem, lblTitle, lblCredit, _pillLang, _pillHooks, _pillState, _lblPlayerInfo, _lblHeldInfo
+            });
             lblCredit.BringToFront();
 
             _sidebar = new SidebarNav();
@@ -174,10 +185,19 @@ namespace TerrariaModMenu.Core.UI
             {
                 Dock = DockStyle.Top,
                 Height = 42,
-                BackColor = Color.FromArgb(22, 25, 34)
+                BackColor = Color.FromArgb(20, 24, 33)
             };
             _sectionHeader.Paint += (_, e) =>
             {
+                using (var grad = new LinearGradientBrush(
+                    _sectionHeader.ClientRectangle,
+                    Color.FromArgb(24, 29, 40),
+                    Color.FromArgb(18, 21, 29),
+                    LinearGradientMode.Horizontal))
+                {
+                    e.Graphics.FillRectangle(grad, _sectionHeader.ClientRectangle);
+                }
+
                 using var pen = new Pen(DarkTheme.Border, 1);
                 e.Graphics.DrawLine(pen, 0, _sectionHeader.Height - 1, _sectionHeader.Width, _sectionHeader.Height - 1);
             };
@@ -195,16 +215,18 @@ namespace TerrariaModMenu.Core.UI
                 Location = new Point(24, 5),
                 Size = new Size(410, 18),
                 ForeColor = DarkTheme.TextPrimary,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontBold,
                 UseMnemonic = false
             };
 
             _lblSectionSubtitle = new Label
             {
-                Text = "Player vitals, mobility, NoClip and core stat overrides",
+                Text = "God mode, flight, NoClip and player stat multipliers",
                 Location = new Point(24, 22),
                 Size = new Size(450, 17),
                 ForeColor = DarkTheme.TextSecondary,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontTiny,
                 UseMnemonic = false
             };
@@ -216,6 +238,7 @@ namespace TerrariaModMenu.Core.UI
                 Size = new Size(100, 18),
                 TextAlign = ContentAlignment.MiddleRight,
                 ForeColor = DarkTheme.TextMuted,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontCategory,
                 UseMnemonic = false
             };
@@ -312,14 +335,16 @@ namespace TerrariaModMenu.Core.UI
 
             RegisterSection(new SidebarSection(
                 "settings", "System", "Settings & Info",
-                "Window controls, credits, crash diagnostics and active Harmony hooks",
+                "Window controls, language, recovery and active Harmony hooks",
                 DarkTheme.AccentBlue, _settingsTab, () => _settingsTab.RefreshDiagnostics(), false));
 
             Controls.Add(rightShell);
             Controls.Add(_sidebar);
             Controls.Add(header);
 
+            ModLocalization.LanguageChanged += OnLanguageChanged;
             _sidebar.SelectSection(safeMode ? "settings" : "survival");
+            ApplyLocalization();
 
             _telemetryTimer = new Timer { Interval = 100 };
             _telemetryTimer.Tick += (_, _) => OnTimerTick();
@@ -345,6 +370,51 @@ namespace TerrariaModMenu.Core.UI
             _fadeInTimer.Start();
         }
 
+        private void OnLanguageChanged()
+        {
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            if (InvokeRequired && IsHandleCreated)
+            {
+                try { BeginInvoke(new Action(ApplyLocalization)); }
+                catch { }
+                return;
+            }
+
+            ApplyLocalization();
+        }
+
+        public void ApplyLocalization()
+        {
+            try
+            {
+                _pillLang.SetState($"LANG: {ModLocalization.ActiveBadgeText}", DarkTheme.AccentPurple);
+                if (_activeSection != null)
+                {
+                    _lblSectionTitle.Text = ModLocalization.T(_activeSection.Title);
+                    _lblSectionSubtitle.Text = ModLocalization.T(_activeSection.Subtitle);
+                    _lblSectionCategory.Text = ModLocalization.T(_activeSection.Category.ToUpperInvariant());
+                }
+
+                ModLocalization.ApplyToTree(this);
+                _pillState.SetState(ModLocalization.T("MAIN MENU"), DarkTheme.AccentAmber);
+                _lblHeldInfo.Text = ModLocalization.T("Held: - | [INSERT] Hide/Show");
+                _settingsTab.SyncLanguageControls();
+                _settingsTab.RefreshDiagnostics();
+                if (_worldDirectorTab.Visible)
+                {
+                    _worldDirectorTab.RefreshTelemetry();
+                }
+            }
+            catch (Exception ex)
+            {
+                ModLogger.Error("MainForm.ApplyLocalization", ex);
+            }
+        }
+
         private void RegisterSection(SidebarSection section)
         {
             section.Body.Visible = false;
@@ -357,6 +427,7 @@ namespace TerrariaModMenu.Core.UI
         {
             try
             {
+                _activeSection = section;
                 if (_activeBody != null && !ReferenceEquals(_activeBody, section.Body))
                 {
                     _activeBody.Visible = false;
@@ -367,9 +438,9 @@ namespace TerrariaModMenu.Core.UI
                 _activeBody.BringToFront();
 
                 _sectionAccentBar.BackColor = section.Accent;
-                _lblSectionTitle.Text = section.Title;
-                _lblSectionSubtitle.Text = section.Subtitle;
-                _lblSectionCategory.Text = section.Category.ToUpperInvariant();
+                _lblSectionTitle.Text = ModLocalization.T(section.Title);
+                _lblSectionSubtitle.Text = ModLocalization.T(section.Subtitle);
+                _lblSectionCategory.Text = ModLocalization.T(section.Category.ToUpperInvariant());
                 _lblSectionCategory.ForeColor = section.Accent;
 
                 section.OnSelected?.Invoke();
@@ -390,7 +461,6 @@ namespace TerrariaModMenu.Core.UI
 
             var banner = new Label
             {
-                Text = "SAFE MODE (Multiplayer / Read-Only) - Gameplay modifications disabled.",
                 Location = new Point(8, 6),
                 Size = new Size(538, 24),
                 TextAlign = ContentAlignment.MiddleCenter,
@@ -399,6 +469,7 @@ namespace TerrariaModMenu.Core.UI
                 Font = DarkTheme.FontBold,
                 UseMnemonic = false
             };
+            banner.Text = ModLocalization.RegisterCanonical(banner, "SAFE MODE (Multiplayer / Read-Only) - Gameplay modifications disabled.");
             tabBody.Controls.Add(banner);
             banner.BringToFront();
         }
@@ -483,6 +554,13 @@ namespace TerrariaModMenu.Core.UI
             {
                 PollHotkeys();
 
+                _langPollCounter++;
+                if (_langPollCounter >= 10)
+                {
+                    _langPollCounter = 0;
+                    ModLocalization.SyncWithGameLanguage();
+                }
+
                 if (!Visible)
                 {
                     return;
@@ -492,13 +570,13 @@ namespace TerrariaModMenu.Core.UI
                 {
                     if (ModRuntime.HooksDetached)
                     {
-                        _lblHooksBadge.Text = "VANILLA: 0 HOOKS";
-                        _lblHooksBadge.ForeColor = DarkTheme.AccentAmber;
+                        _pillHooks.SetState("VANILLA: 0", DarkTheme.AccentAmber);
                     }
                     else
                     {
-                        _lblHooksBadge.Text = $"HOOKS: {HarmonyManager.Installed.Count} OK";
-                        _lblHooksBadge.ForeColor = HarmonyManager.Failed.Count == 0 ? DarkTheme.AccentCyan : DarkTheme.AccentAmber;
+                        _pillHooks.SetState(
+                            $"HOOKS: {HarmonyManager.Installed.Count} OK",
+                            HarmonyManager.Failed.Count == 0 ? DarkTheme.AccentCyan : DarkTheme.AccentAmber);
                     }
                 }
 
@@ -508,18 +586,15 @@ namespace TerrariaModMenu.Core.UI
                 {
                     if (snap.NetMode == 0)
                     {
-                        _lblStateBadge.Text = "IN WORLD (SP)";
-                        _lblStateBadge.ForeColor = DarkTheme.AccentGreen;
+                        _pillState.SetState(ModLocalization.T("IN WORLD (SP)"), DarkTheme.AccentGreen);
                     }
                     else if (ModRuntime.CurrentMode == LaunchMode.Safe)
                     {
-                        _lblStateBadge.Text = "MULTIPLAYER (SAFE)";
-                        _lblStateBadge.ForeColor = DarkTheme.AccentCyan;
+                        _pillState.SetState(ModLocalization.T("MULTIPLAYER (SAFE)"), DarkTheme.AccentCyan);
                     }
                     else
                     {
-                        _lblStateBadge.Text = "MP GUARD (PAUSED)";
-                        _lblStateBadge.ForeColor = DarkTheme.AccentAmber;
+                        _pillState.SetState(ModLocalization.T("MP GUARD (PAUSED)"), DarkTheme.AccentAmber);
                     }
 
                     _lblPlayerInfo.Text =
@@ -530,10 +605,9 @@ namespace TerrariaModMenu.Core.UI
                 }
                 else
                 {
-                    _lblStateBadge.Text = "MAIN MENU";
-                    _lblStateBadge.ForeColor = DarkTheme.AccentAmber;
-                    _lblPlayerInfo.Text = "Waiting for world load...";
-                    _lblHeldInfo.Text = "Held: - | [INSERT] Hide/Show";
+                    _pillState.SetState(ModLocalization.T("MAIN MENU"), DarkTheme.AccentAmber);
+                    _lblPlayerInfo.Text = ModLocalization.T("Waiting for world load...");
+                    _lblHeldInfo.Text = ModLocalization.T("Held: - | [INSERT] Hide/Show");
                 }
 
                 if (_fishingTab.Visible)
@@ -593,6 +667,7 @@ namespace TerrariaModMenu.Core.UI
         {
             try
             {
+                ModLocalization.LanguageChanged -= OnLanguageChanged;
                 _fadeInTimer?.Stop();
                 _fadeInTimer?.Dispose();
                 _fadeInTimer = null;

@@ -15,7 +15,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
         private readonly CheckBox _chkInfPotions;
         private readonly CheckBox _chkSuperHeal;
         private readonly CheckBox _chkOpEnable;
-        private readonly TrackBar _barOpMult;
+        private readonly DarkSlider _barOpMult;
         private readonly CheckBox _chkOpIronskin;
         private readonly CheckBox _chkOpEndurance;
         private readonly CheckBox _chkOpSwiftness;
@@ -34,62 +34,63 @@ namespace TerrariaModMenu.Core.UI.Tabs
             Dock = DockStyle.Fill;
             BackColor = DarkTheme.BgWindow;
             AutoScroll = true;
+            AutoScrollMargin = new Size(0, 14);
             Padding = new Padding(8);
 
             var cfg = ModConfig.Instance;
 
-            var grpRules = DarkTheme.CreateGroup("Potion Rules", 8, 8, 256, 174);
-            _chkInfDuration = DarkTheme.CreateCheck("Infinite Buff Duration", 12, 24, cfg.InfiniteBuffDuration, v => cfg.InfiniteBuffDuration = v);
-            _chkPurgeDebuffs = DarkTheme.CreateCheck("Auto-Purge Debuffs", 12, 50, cfg.AutoPurgeDebuffs, v => cfg.AutoPurgeDebuffs = v);
-            _chkNoCooldown = DarkTheme.CreateCheck("No Potion / Mana Sickness", 12, 76, cfg.NoPotionCooldown, v => cfg.NoPotionCooldown = v);
-            _chkInfPotions = DarkTheme.CreateCheck("Infinite Potions (No Consume)", 12, 102, cfg.InfinitePotions, v => cfg.InfinitePotions = v);
-            _chkSuperHeal = DarkTheme.CreateCheck("Full Heal / Mana Potions", 12, 128, cfg.SuperHealAndManaPotions, v => cfg.SuperHealAndManaPotions = v);
+            var grpRules = DarkTheme.CreateGroup("Potion Rules", 8, 8, 256, 180, DarkTheme.AccentPurple);
+            _chkInfDuration = DarkTheme.CreateCheck("Infinite Buff Duration", 12, 30, cfg.InfiniteBuffDuration, v => cfg.InfiniteBuffDuration = v, null, null, DarkTheme.AccentPurple);
+            _chkPurgeDebuffs = DarkTheme.CreateCheck("Auto-Purge Debuffs", 12, 56, cfg.AutoPurgeDebuffs, v => cfg.AutoPurgeDebuffs = v, null, null, DarkTheme.AccentGreen);
+            _chkNoCooldown = DarkTheme.CreateCheck("No Potion / Mana Sickness", 12, 82, cfg.NoPotionCooldown, v => cfg.NoPotionCooldown = v, null, null, DarkTheme.AccentCyan);
+            _chkInfPotions = DarkTheme.CreateCheck("Infinite Potions (No Consume)", 12, 108, cfg.InfinitePotions, v => cfg.InfinitePotions = v, null, null, DarkTheme.AccentPurple);
+            _chkSuperHeal = DarkTheme.CreateCheck("Full Heal / Mana Potions", 12, 134, cfg.SuperHealAndManaPotions, v => cfg.SuperHealAndManaPotions = v, null, null, DarkTheme.AccentGreen);
             grpRules.Controls.AddRange(new Control[] { _chkInfDuration, _chkPurgeDebuffs, _chkNoCooldown, _chkInfPotions, _chkSuperHeal });
             Controls.Add(grpRules);
 
-            var grpOp = DarkTheme.CreateGroup("Potion Amplifier", 272, 8, 274, 174);
-            _chkOpEnable = DarkTheme.CreateCheck("Enable Potion Scaling", 12, 22, cfg.OpPotionsEnabled, v => cfg.OpPotionsEnabled = v);
+            var grpOp = DarkTheme.CreateGroup("Potion Amplifier", 272, 8, 274, 180, DarkTheme.AccentAmber);
+            _chkOpEnable = DarkTheme.CreateCheck("Enable Potion Scaling", 12, 28, cfg.OpPotionsEnabled, v => cfg.OpPotionsEnabled = v, null, null, DarkTheme.AccentAmber);
             _chkOpEnable.ForeColor = DarkTheme.AccentAmber;
             _chkOpEnable.Font = DarkTheme.FontBold;
             grpOp.Controls.Add(_chkOpEnable);
 
-            (_barOpMult, _) = DarkTheme.CreateSliderRow(grpOp, "Power Multiplier", 12, 46, 250, 1, 20, (int)cfg.OpPotionMultiplier,
-                v => $"{v}x", v => cfg.OpPotionMultiplier = v);
+            (_barOpMult, _) = DarkTheme.CreateSliderRow(grpOp, "Power Multiplier", 12, 52, 250, 1, 20, (int)cfg.OpPotionMultiplier,
+                v => $"{v}x", v => cfg.OpPotionMultiplier = v, DarkTheme.AccentAmber);
 
-            _chkOpIronskin = DarkTheme.CreateCheck("Ironskin", 12, 92, cfg.OpIronskin, v => cfg.OpIronskin = v);
-            _chkOpEndurance = DarkTheme.CreateCheck("Endurance", 96, 92, cfg.OpEndurance, v => cfg.OpEndurance = v);
-            _chkOpSwiftness = DarkTheme.CreateCheck("Swiftness", 188, 92, cfg.OpSwiftness, v => cfg.OpSwiftness = v);
-            _chkOpDamage = DarkTheme.CreateCheck("Wrath/Rage/Dmg", 12, 116, cfg.OpDamagePotions, v => cfg.OpDamagePotions = v);
-            _chkOpRegen = DarkTheme.CreateCheck("Regen", 150, 116, cfg.OpRegeneration, v => cfg.OpRegeneration = v);
-            _chkOpLifeforce = DarkTheme.CreateCheck("Lifeforce (+MaxHP)", 12, 140, cfg.OpLifeforce, v => cfg.OpLifeforce = v);
-            _chkOpMining = DarkTheme.CreateCheck("Mining/Build", 150, 140, cfg.OpMiningBuilder, v => cfg.OpMiningBuilder = v);
+            _chkOpIronskin = DarkTheme.CreateCheck("Ironskin", 12, 98, cfg.OpIronskin, v => cfg.OpIronskin = v, null, null, DarkTheme.AccentAmber);
+            _chkOpEndurance = DarkTheme.CreateCheck("Endurance", 96, 98, cfg.OpEndurance, v => cfg.OpEndurance = v, null, null, DarkTheme.AccentAmber);
+            _chkOpSwiftness = DarkTheme.CreateCheck("Swiftness", 188, 98, cfg.OpSwiftness, v => cfg.OpSwiftness = v, null, null, DarkTheme.AccentAmber);
+            _chkOpDamage = DarkTheme.CreateCheck("Wrath/Rage/Dmg", 12, 122, cfg.OpDamagePotions, v => cfg.OpDamagePotions = v, null, null, DarkTheme.AccentRed);
+            _chkOpRegen = DarkTheme.CreateCheck("Regen", 150, 122, cfg.OpRegeneration, v => cfg.OpRegeneration = v, null, null, DarkTheme.AccentGreen);
+            _chkOpLifeforce = DarkTheme.CreateCheck("Lifeforce (+MaxHP)", 12, 146, cfg.OpLifeforce, v => cfg.OpLifeforce = v, null, null, DarkTheme.AccentPurple);
+            _chkOpMining = DarkTheme.CreateCheck("Mining/Build", 150, 146, cfg.OpMiningBuilder, v => cfg.OpMiningBuilder = v, null, null, DarkTheme.AccentCyan);
             grpOp.Controls.AddRange(new Control[] { _chkOpIronskin, _chkOpEndurance, _chkOpSwiftness, _chkOpDamage, _chkOpRegen, _chkOpLifeforce, _chkOpMining });
             Controls.Add(grpOp);
 
-            var grpPacks = DarkTheme.CreateGroup("Buff Packs", 8, 188, 538, 66);
-            var btnCombat = DarkTheme.CreateButton("Combat Pack (15)", 12, 24, 184, 30, DarkTheme.AccentPurple,
+            var grpPacks = DarkTheme.CreateGroup("Buff Packs", 8, 196, 538, 70, DarkTheme.AccentBlue);
+            var btnCombat = DarkTheme.CreateButton("Combat Pack (15)", 12, 30, 184, 30, DarkTheme.AccentPurple,
                 () => GameActions.EnqueueApplyCombatPack(GetDurationTicks()));
-            var btnExplore = DarkTheme.CreateButton("Explorer Pack (12)", 204, 24, 178, 30, DarkTheme.AccentBlue,
+            var btnExplore = DarkTheme.CreateButton("Explorer Pack (12)", 204, 30, 178, 30, DarkTheme.AccentBlue,
                 () => GameActions.EnqueueApplyExplorerPack(GetDurationTicks()));
-            var btnPurge = DarkTheme.CreateButton("Clear Debuffs", 390, 24, 136, 30, DarkTheme.AccentRed,
+            var btnPurge = DarkTheme.CreateButton("Clear Debuffs", 390, 30, 136, 30, DarkTheme.AccentRed,
                 GameActions.EnqueuePurgeDebuffs);
             grpPacks.Controls.AddRange(new Control[] { btnCombat, btnExplore, btnPurge });
             Controls.Add(grpPacks);
 
-            var grpInject = DarkTheme.CreateGroup("Buff Injector", 8, 260, 538, 198);
-            var lblFind = new Label { Text = "Search:", Location = new Point(12, 25), Size = new Size(52, 18), ForeColor = DarkTheme.TextSecondary };
-            _txtSearch = DarkTheme.CreateTextBox(64, 22, 200);
+            var grpInject = DarkTheme.CreateGroup("Buff Injector", 8, 274, 538, 204, DarkTheme.AccentCyan);
+            var lblFind = DarkTheme.CreateLabel("Search:", 12, 31, 52, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
+            _txtSearch = DarkTheme.CreateTextBox(64, 28, 200);
             _txtSearch.TextChanged += (_, _) => FilterBuffs();
 
-            var btnLoad = DarkTheme.CreateButton("Load Buffs", 270, 21, 102, 24, DarkTheme.BgInput, EnsureCatalogLoaded);
+            var btnLoad = DarkTheme.CreateButton("Load Buffs", 270, 27, 102, 24, DarkTheme.BgInput, EnsureCatalogLoaded);
 
-            var lblMin = new Label { Text = "Mins:", Location = new Point(380, 25), Size = new Size(38, 18), ForeColor = DarkTheme.TextSecondary };
-            _numMinutes = DarkTheme.CreateNumeric(420, 22, 54, 1, 999, 15);
-            var btnApply = DarkTheme.CreateButton("Apply", 480, 21, 48, 24, DarkTheme.AccentGreen, InjectSelectedBuff);
+            var lblMin = DarkTheme.CreateLabel("Mins:", 380, 31, 38, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
+            _numMinutes = DarkTheme.CreateNumeric(420, 28, 54, 1, 999, 15);
+            var btnApply = DarkTheme.CreateButton("Apply", 480, 27, 48, 24, DarkTheme.AccentGreen, InjectSelectedBuff);
 
             _lstBuffs = new ListBox
             {
-                Location = new Point(12, 52),
+                Location = new Point(12, 58),
                 Size = new Size(514, 134),
                 BackColor = DarkTheme.BgInput,
                 ForeColor = DarkTheme.TextPrimary,

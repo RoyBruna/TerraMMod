@@ -22,29 +22,30 @@ namespace TerrariaModMenu.Core.UI.Tabs
         private readonly CheckBox _chkNightVis;
         private readonly CheckBox _chkFreezeTime;
         private readonly CheckBox _chkTpHotkey;
-        private readonly TrackBar _barDayRate;
-        private readonly TrackBar _barSpawnRate;
+        private readonly DarkSlider _barDayRate;
+        private readonly DarkSlider _barSpawnRate;
 
         public SpawnerWorldTab()
         {
             Dock = DockStyle.Fill;
             BackColor = DarkTheme.BgWindow;
             AutoScroll = true;
+            AutoScrollMargin = new Size(0, 14);
             Padding = new Padding(8);
 
             var cfg = ModConfig.Instance;
 
-            var grpSpawn = DarkTheme.CreateGroup("Item Spawner", 8, 8, 538, 224);
-            var lblFind = new Label { Text = "Item:", Location = new Point(12, 25), Size = new Size(42, 18), ForeColor = DarkTheme.TextSecondary };
-            _txtSearch = DarkTheme.CreateTextBox(54, 22, 234);
+            var grpSpawn = DarkTheme.CreateGroup("Item Spawner", 8, 8, 538, 232, DarkTheme.AccentBlue);
+            var lblFind = DarkTheme.CreateLabel("Item:", 12, 31, 42, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
+            _txtSearch = DarkTheme.CreateTextBox(54, 28, 234);
             _txtSearch.TextChanged += (_, _) => FilterItems();
 
-            var btnLoad = DarkTheme.CreateButton("Load Items", 294, 21, 110, 24, DarkTheme.BgInput, EnsureCatalogLoaded);
-            var btnSpawn = DarkTheme.CreateButton("Spawn", 412, 21, 114, 24, DarkTheme.AccentGreen, SpawnSelectedItem);
+            var btnLoad = DarkTheme.CreateButton("Load Items", 294, 27, 110, 24, DarkTheme.BgInput, EnsureCatalogLoaded);
+            var btnSpawn = DarkTheme.CreateButton("Spawn", 412, 27, 114, 24, DarkTheme.AccentGreen, SpawnSelectedItem);
 
             _lstItems = new ListBox
             {
-                Location = new Point(12, 52),
+                Location = new Point(12, 58),
                 Size = new Size(514, 126),
                 BackColor = DarkTheme.BgInput,
                 ForeColor = DarkTheme.TextPrimary,
@@ -53,13 +54,13 @@ namespace TerrariaModMenu.Core.UI.Tabs
             };
             _lstItems.DoubleClick += (_, _) => SpawnSelectedItem();
 
-            var lblStack = new Label { Text = "Stack:", Location = new Point(12, 188), Size = new Size(44, 18), ForeColor = DarkTheme.TextSecondary };
-            _numStack = DarkTheme.CreateNumeric(58, 185, 76, 1, 9999, 1);
+            var lblStack = DarkTheme.CreateLabel("Stack:", 12, 194, 44, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
+            _numStack = DarkTheme.CreateNumeric(58, 191, 76, 1, 9999, 1);
 
-            var lblPrefix = new Label { Text = "Prefix:", Location = new Point(146, 188), Size = new Size(46, 18), ForeColor = DarkTheme.TextSecondary };
+            var lblPrefix = DarkTheme.CreateLabel("Prefix:", 142, 194, 48, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
             _cmbPrefix = new ComboBox
             {
-                Location = new Point(194, 185),
+                Location = new Point(194, 191),
                 Size = new Size(210, 24),
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 BackColor = DarkTheme.BgInput,
@@ -73,7 +74,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             }
             _cmbPrefix.SelectedIndex = 0;
 
-            var btnMaxStack = DarkTheme.CreateButton("Max (9999)", 412, 184, 114, 24, DarkTheme.AccentBlue, () => _numStack.Value = 9999);
+            var btnMaxStack = DarkTheme.CreateButton("Max (9999)", 412, 190, 114, 24, DarkTheme.AccentBlue, () => _numStack.Value = 9999);
 
             grpSpawn.Controls.AddRange(new Control[]
             {
@@ -82,41 +83,41 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(grpSpawn);
 
-            var grpVis = DarkTheme.CreateGroup("Visuals & Map", 8, 238, 250, 228);
-            _chkFullbright = DarkTheme.CreateCheck("Fullbright", 12, 24, cfg.Fullbright, v => cfg.Fullbright = v);
-            _chkSpelunker = DarkTheme.CreateCheck("Spelunker (Ores & Chests)", 12, 50, cfg.VisionSpelunker, v => cfg.VisionSpelunker = v);
-            _chkHunter = DarkTheme.CreateCheck("Hunter (Enemies)", 12, 76, cfg.VisionHunter, v => cfg.VisionHunter = v);
-            _chkDanger = DarkTheme.CreateCheck("Dangersense (Traps)", 12, 102, cfg.VisionDangerSense, v => cfg.VisionDangerSense = v);
-            _chkNightVis = DarkTheme.CreateCheck("Night Vision", 12, 128, cfg.VisionNightVision, v => cfg.VisionNightVision = v);
+            var grpVis = DarkTheme.CreateGroup("Visuals & Map", 8, 248, 250, 234, DarkTheme.AccentCyan);
+            _chkFullbright = DarkTheme.CreateCheck("Fullbright", 12, 30, cfg.Fullbright, v => cfg.Fullbright = v, null, null, DarkTheme.AccentAmber);
+            _chkSpelunker = DarkTheme.CreateCheck("Spelunker (Ores & Chests)", 12, 56, cfg.VisionSpelunker, v => cfg.VisionSpelunker = v, null, null, DarkTheme.AccentAmber);
+            _chkHunter = DarkTheme.CreateCheck("Hunter (Enemies)", 12, 82, cfg.VisionHunter, v => cfg.VisionHunter = v, null, null, DarkTheme.AccentRed);
+            _chkDanger = DarkTheme.CreateCheck("Dangersense (Traps)", 12, 108, cfg.VisionDangerSense, v => cfg.VisionDangerSense = v, null, null, DarkTheme.AccentRed);
+            _chkNightVis = DarkTheme.CreateCheck("Night Vision", 12, 134, cfg.VisionNightVision, v => cfg.VisionNightVision = v, null, null, DarkTheme.AccentCyan);
 
-            var btnReveal = DarkTheme.CreateButton("Reveal Full Map", 12, 158, 226, 30, DarkTheme.AccentAmber, GameActions.EnqueueRevealFullMap);
+            var btnReveal = DarkTheme.CreateButton("Reveal Full Map", 12, 164, 226, 30, DarkTheme.AccentAmber, GameActions.EnqueueRevealFullMap);
             btnReveal.ForeColor = Color.Black;
-            var btnClearMap = DarkTheme.CreateButton("Clear / Reset Map", 12, 192, 226, 26, DarkTheme.BgInput, GameActions.EnqueueClearMap);
+            var btnClearMap = DarkTheme.CreateButton("Clear / Reset Map", 12, 198, 226, 26, DarkTheme.BgInput, GameActions.EnqueueClearMap);
 
             grpVis.Controls.AddRange(new Control[] { _chkFullbright, _chkSpelunker, _chkHunter, _chkDanger, _chkNightVis, btnReveal, btnClearMap });
             Controls.Add(grpVis);
 
-            var grpWorld = DarkTheme.CreateGroup("World, Time & Teleports", 266, 238, 280, 228);
+            var grpWorld = DarkTheme.CreateGroup("World, Time & Teleports", 266, 248, 280, 234, DarkTheme.AccentPurple);
 
-            var btnDawn = DarkTheme.CreateButton("Dawn", 12, 24, 60, 24, DarkTheme.BgInput, () => GameActions.EnqueueSetTime(true, 0));
-            var btnNoon = DarkTheme.CreateButton("Noon", 76, 24, 60, 24, DarkTheme.AccentBlue, () => GameActions.EnqueueSetTime(true, 27000));
-            var btnDusk = DarkTheme.CreateButton("Dusk", 140, 24, 60, 24, DarkTheme.BgInput, () => GameActions.EnqueueSetTime(false, 0));
-            var btnMid = DarkTheme.CreateButton("Night", 204, 24, 64, 24, DarkTheme.AccentPurple, () => GameActions.EnqueueSetTime(false, 16200));
+            var btnDawn = DarkTheme.CreateButton("Dawn", 12, 30, 60, 24, DarkTheme.BgInput, () => GameActions.EnqueueSetTime(true, 0));
+            var btnNoon = DarkTheme.CreateButton("Noon", 76, 30, 60, 24, DarkTheme.AccentBlue, () => GameActions.EnqueueSetTime(true, 27000));
+            var btnDusk = DarkTheme.CreateButton("Dusk", 140, 30, 60, 24, DarkTheme.BgInput, () => GameActions.EnqueueSetTime(false, 0));
+            var btnMid = DarkTheme.CreateButton("Night", 204, 30, 64, 24, DarkTheme.AccentPurple, () => GameActions.EnqueueSetTime(false, 16200));
 
-            _chkFreezeTime = DarkTheme.CreateCheck("Freeze World Time", 12, 54, cfg.FreezeTime, v => cfg.FreezeTime = v);
+            _chkFreezeTime = DarkTheme.CreateCheck("Freeze World Time", 12, 60, cfg.FreezeTime, v => cfg.FreezeTime = v, null, null, DarkTheme.AccentPurple);
             grpWorld.Controls.AddRange(new Control[] { btnDawn, btnNoon, btnDusk, btnMid, _chkFreezeTime });
 
-            (_barDayRate, _) = DarkTheme.CreateSliderRow(grpWorld, "Time Speed (dayRate)", 12, 78, 256, 1, 60, cfg.CustomDayRate,
-                v => $"{v}x", v => cfg.CustomDayRate = v);
+            (_barDayRate, _) = DarkTheme.CreateSliderRow(grpWorld, "Time Speed (dayRate)", 12, 84, 256, 1, 60, cfg.CustomDayRate,
+                v => $"{v}x", v => cfg.CustomDayRate = v, DarkTheme.AccentPurple);
 
-            (_barSpawnRate, _) = DarkTheme.CreateSliderRow(grpWorld, "Enemy Spawn Rate", 12, 124, 256, 0, 100, cfg.SpawnRateMultiplier,
-                v => v == 0 ? "0x (OFF)" : $"{v}x", v => cfg.SpawnRateMultiplier = v);
+            (_barSpawnRate, _) = DarkTheme.CreateSliderRow(grpWorld, "Enemy Spawn Rate", 12, 130, 256, 0, 100, cfg.SpawnRateMultiplier,
+                v => v == 0 ? "0x (OFF)" : $"{v}x", v => cfg.SpawnRateMultiplier = v, DarkTheme.AccentRed);
 
-            var btnTpSpawn = DarkTheme.CreateButton("TP Spawn", 12, 172, 122, 24, DarkTheme.AccentCyan, GameActions.EnqueueTeleportToSpawn);
+            var btnTpSpawn = DarkTheme.CreateButton("TP Spawn", 12, 178, 122, 24, DarkTheme.AccentCyan, GameActions.EnqueueTeleportToSpawn);
             btnTpSpawn.ForeColor = Color.Black;
-            var btnTpCursor = DarkTheme.CreateButton("TP Cursor", 142, 172, 126, 24, DarkTheme.AccentCyan, GameActions.EnqueueTeleportToCursor);
+            var btnTpCursor = DarkTheme.CreateButton("TP Cursor", 142, 178, 126, 24, DarkTheme.AccentCyan, GameActions.EnqueueTeleportToCursor);
             btnTpCursor.ForeColor = Color.Black;
-            _chkTpHotkey = DarkTheme.CreateCheck("F3 Hotkey -> Teleport to Cursor", 12, 202, cfg.HotkeyTeleportCursor, v => cfg.HotkeyTeleportCursor = v);
+            _chkTpHotkey = DarkTheme.CreateCheck("F3 Hotkey -> Teleport to Cursor", 12, 208, cfg.HotkeyTeleportCursor, v => cfg.HotkeyTeleportCursor = v, null, null, DarkTheme.AccentCyan);
 
             grpWorld.Controls.AddRange(new Control[] { btnTpSpawn, btnTpCursor, _chkTpHotkey });
             Controls.Add(grpWorld);

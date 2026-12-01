@@ -24,7 +24,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
         private readonly Button _btnCatTown;
         private readonly Button _btnCatCrit;
 
-        private readonly TrackBar _barSpawnRate;
+        private readonly DarkSlider _barSpawnRate;
         private readonly CheckBox _chkFreeze;
         private readonly CheckBox _chkMagnet;
         private readonly CheckBox _chkVacuum;
@@ -37,54 +37,56 @@ namespace TerrariaModMenu.Core.UI.Tabs
             Dock = DockStyle.Fill;
             BackColor = DarkTheme.BgWindow;
             AutoScroll = true;
+            AutoScrollMargin = new Size(0, 14);
             Padding = new Padding(8);
 
             var cfg = ModConfig.Instance;
 
-            var grpTel = DarkTheme.CreateGroup("Live World Entities Telemetry", 8, 8, 538, 46);
+            var grpTel = DarkTheme.CreateGroup("Live World Entities Telemetry", 8, 8, 538, 52, DarkTheme.AccentCyan);
             _lblTelemetry = new Label
             {
                 Text = "Hostiles: 0 | Bosses: 0 | Town: 0 | Ground Items: 0/400 | Spawn: 1x",
-                Location = new Point(12, 20),
+                Location = new Point(12, 27),
                 Size = new Size(514, 18),
                 ForeColor = DarkTheme.AccentCyan,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontMono,
                 UseMnemonic = false
             };
             grpTel.Controls.Add(_lblTelemetry);
             Controls.Add(grpTel);
 
-            var grpBoss = DarkTheme.CreateGroup("Quick Boss Spawner (1-Click)", 8, 60, 538, 86);
-            AddBossBtn(grpBoss, "King Slime", 12, 22, DarkTheme.AccentBlue, NPCID.KingSlime);
-            AddBossBtn(grpBoss, "Eye Cthulhu", 98, 22, DarkTheme.AccentRed, NPCID.EyeofCthulhu);
-            AddBossBtn(grpBoss, "Queen Bee", 184, 22, DarkTheme.AccentAmber, NPCID.QueenBee, true);
-            AddBossBtn(grpBoss, "Skeletron", 270, 22, DarkTheme.BgInput, NPCID.SkeletronHead);
-            AddBossBtn(grpBoss, "Wall Flesh", 356, 22, DarkTheme.AccentRed, NPCID.WallofFlesh);
-            AddBossBtn(grpBoss, "Queen Slime", 442, 22, DarkTheme.AccentPurple, NPCID.QueenSlimeBoss);
+            var grpBoss = DarkTheme.CreateGroup("Quick Boss Spawner (1-Click)", 8, 68, 538, 92, DarkTheme.AccentRed);
+            AddBossBtn(grpBoss, "King Slime", 12, 28, DarkTheme.AccentBlue, NPCID.KingSlime);
+            AddBossBtn(grpBoss, "Eye Cthulhu", 98, 28, DarkTheme.AccentRed, NPCID.EyeofCthulhu);
+            AddBossBtn(grpBoss, "Queen Bee", 184, 28, DarkTheme.AccentAmber, NPCID.QueenBee, true);
+            AddBossBtn(grpBoss, "Skeletron", 270, 28, DarkTheme.BgInput, NPCID.SkeletronHead);
+            AddBossBtn(grpBoss, "Wall Flesh", 356, 28, DarkTheme.AccentRed, NPCID.WallofFlesh);
+            AddBossBtn(grpBoss, "Queen Slime", 442, 28, DarkTheme.AccentPurple, NPCID.QueenSlimeBoss);
 
-            AddBossBtn(grpBoss, "The Twins", 12, 52, DarkTheme.AccentGreen, -999);
-            AddBossBtn(grpBoss, "Destroyer", 98, 52, DarkTheme.BgInput, NPCID.TheDestroyer);
-            AddBossBtn(grpBoss, "S. Prime", 184, 52, DarkTheme.BgInput, NPCID.SkeletronPrime);
-            AddBossBtn(grpBoss, "Plantera", 270, 52, DarkTheme.AccentGreen, NPCID.Plantera);
-            AddBossBtn(grpBoss, "Golem", 356, 52, DarkTheme.AccentAmber, NPCID.Golem, true);
-            AddBossBtn(grpBoss, "Moon Lord", 442, 52, DarkTheme.AccentCyan, NPCID.MoonLordCore, true);
+            AddBossBtn(grpBoss, "The Twins", 12, 58, DarkTheme.AccentGreen, -999);
+            AddBossBtn(grpBoss, "Destroyer", 98, 58, DarkTheme.BgInput, NPCID.TheDestroyer);
+            AddBossBtn(grpBoss, "S. Prime", 184, 58, DarkTheme.BgInput, NPCID.SkeletronPrime);
+            AddBossBtn(grpBoss, "Plantera", 270, 58, DarkTheme.AccentGreen, NPCID.Plantera);
+            AddBossBtn(grpBoss, "Golem", 356, 58, DarkTheme.AccentAmber, NPCID.Golem, true);
+            AddBossBtn(grpBoss, "Moon Lord", 442, 58, DarkTheme.AccentCyan, NPCID.MoonLordCore, true);
             Controls.Add(grpBoss);
 
-            var grpSpawn = DarkTheme.CreateGroup("Custom NPC & Creature Spawner (Double-Click or Press F4)", 8, 152, 538, 232);
+            var grpSpawn = DarkTheme.CreateGroup("Custom NPC & Creature Spawner (Double-Click or Press F4)", 8, 168, 538, 238, DarkTheme.AccentAmber);
 
-            _txtSearch = DarkTheme.CreateTextBox(12, 22, 212);
+            _txtSearch = DarkTheme.CreateTextBox(12, 28, 212);
             _txtSearch.TextChanged += (_, _) => FilterCatalog();
 
-            _btnCatAll = DarkTheme.CreateButton("All", 230, 21, 52, 24, DarkTheme.AccentCyan, () => SetCategoryFilter(-1));
-            _btnCatBoss = DarkTheme.CreateButton("Boss", 286, 21, 56, 24, DarkTheme.BgInput, () => SetCategoryFilter((int)NpcCatalogCategory.Boss));
-            _btnCatMob = DarkTheme.CreateButton("Mob", 346, 21, 56, 24, DarkTheme.BgInput, () => SetCategoryFilter((int)NpcCatalogCategory.Hostile));
-            _btnCatTown = DarkTheme.CreateButton("Town", 406, 21, 58, 24, DarkTheme.BgInput, () => SetCategoryFilter((int)NpcCatalogCategory.Town));
-            _btnCatCrit = DarkTheme.CreateButton("Crit", 468, 21, 58, 24, DarkTheme.BgInput, () => SetCategoryFilter((int)NpcCatalogCategory.Critter));
+            _btnCatAll = DarkTheme.CreateButton("All", 230, 27, 52, 24, DarkTheme.AccentCyan, () => SetCategoryFilter(-1));
+            _btnCatBoss = DarkTheme.CreateButton("Boss", 286, 27, 56, 24, DarkTheme.BgInput, () => SetCategoryFilter((int)NpcCatalogCategory.Boss));
+            _btnCatMob = DarkTheme.CreateButton("Mob", 346, 27, 56, 24, DarkTheme.BgInput, () => SetCategoryFilter((int)NpcCatalogCategory.Hostile));
+            _btnCatTown = DarkTheme.CreateButton("Town", 406, 27, 58, 24, DarkTheme.BgInput, () => SetCategoryFilter((int)NpcCatalogCategory.Town));
+            _btnCatCrit = DarkTheme.CreateButton("Crit", 468, 27, 58, 24, DarkTheme.BgInput, () => SetCategoryFilter((int)NpcCatalogCategory.Critter));
             UpdateCategoryStyles();
 
             _lstNpcs = new ListBox
             {
-                Location = new Point(12, 50),
+                Location = new Point(12, 56),
                 Size = new Size(514, 110),
                 BackColor = DarkTheme.BgInput,
                 ForeColor = DarkTheme.TextPrimary,
@@ -94,19 +96,11 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _lstNpcs.SelectedIndexChanged += (_, _) => OnNpcSelectionChanged();
             _lstNpcs.DoubleClick += (_, _) => SpawnSelectedFromList();
 
-            var lblWhere = new Label
-            {
-                Text = "At:",
-                Location = new Point(12, 170),
-                Size = new Size(24, 18),
-                ForeColor = DarkTheme.TextSecondary,
-                Font = DarkTheme.FontNormal,
-                UseMnemonic = false
-            };
+            var lblWhere = DarkTheme.CreateLabel("At:", 12, 176, 24, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
 
             _cmbLocation = new ComboBox
             {
-                Location = new Point(36, 166),
+                Location = new Point(36, 172),
                 Size = new Size(124, 24),
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 BackColor = DarkTheme.BgInput,
@@ -114,7 +108,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 FlatStyle = FlatStyle.Flat,
                 Font = DarkTheme.FontNormal
             };
-            _cmbLocation.Items.AddRange(new object[]
+            ModLocalization.RegisterComboItems(_cmbLocation, new[]
             {
                 "Near Player",
                 "At Cursor",
@@ -129,37 +123,30 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 }
             };
 
-            var lblQty = new Label
-            {
-                Text = "Qty:",
-                Location = new Point(166, 170),
-                Size = new Size(30, 18),
-                ForeColor = DarkTheme.TextSecondary,
-                Font = DarkTheme.FontNormal,
-                UseMnemonic = false
-            };
+            var lblQty = DarkTheme.CreateLabel("Qty:", 164, 176, 32, 18, DarkTheme.TextSecondary, DarkTheme.FontNormal);
 
-            _numCount = DarkTheme.CreateNumeric(198, 167, 54, 1, 100, cfg.SelectedSpawnNpcCount);
+            _numCount = DarkTheme.CreateNumeric(198, 173, 54, 1, 100, cfg.SelectedSpawnNpcCount);
             _numCount.ValueChanged += (_, _) => cfg.SelectedSpawnNpcCount = (int)_numCount.Value;
 
-            var btnQ1 = DarkTheme.CreateButton("1", 256, 166, 30, 24, DarkTheme.BgInput, () => _numCount.Value = 1);
-            var btnQ5 = DarkTheme.CreateButton("5", 290, 166, 30, 24, DarkTheme.BgInput, () => _numCount.Value = 5);
-            var btnQ10 = DarkTheme.CreateButton("10", 324, 166, 36, 24, DarkTheme.BgInput, () => _numCount.Value = 10);
-            var btnQ25 = DarkTheme.CreateButton("25", 364, 166, 36, 24, DarkTheme.BgInput, () => _numCount.Value = 25);
+            var btnQ1 = DarkTheme.CreateButton("1", 256, 172, 30, 24, DarkTheme.BgInput, () => _numCount.Value = 1);
+            var btnQ5 = DarkTheme.CreateButton("5", 290, 172, 30, 24, DarkTheme.BgInput, () => _numCount.Value = 5);
+            var btnQ10 = DarkTheme.CreateButton("10", 324, 172, 36, 24, DarkTheme.BgInput, () => _numCount.Value = 10);
+            var btnQ25 = DarkTheme.CreateButton("25", 364, 172, 36, 24, DarkTheme.BgInput, () => _numCount.Value = 25);
 
-            var btnSpawnNow = DarkTheme.CreateButton("Spawn NPC", 406, 165, 120, 26, DarkTheme.AccentGreen, SpawnSelectedFromList);
+            var btnSpawnNow = DarkTheme.CreateButton("Spawn NPC", 406, 171, 120, 26, DarkTheme.AccentGreen, SpawnSelectedFromList);
 
-            _chkF4Hotkey = DarkTheme.CreateCheck("F4 -> Spawn Selected at Cursor", 12, 200, cfg.HotkeySpawnNpcAtCursor, v => cfg.HotkeySpawnNpcAtCursor = v);
+            _chkF4Hotkey = DarkTheme.CreateCheck("F4 -> Spawn Selected at Cursor", 12, 206, cfg.HotkeySpawnNpcAtCursor, v => cfg.HotkeySpawnNpcAtCursor = v, null, null, DarkTheme.AccentAmber);
             _chkF4Hotkey.ForeColor = DarkTheme.AccentAmber;
             _chkF4Hotkey.Font = DarkTheme.FontBold;
 
             _lblSelectedNpc = new Label
             {
                 Text = "Selected: Eye of Cthulhu [#4]",
-                Location = new Point(252, 201),
+                Location = new Point(252, 207),
                 Size = new Size(274, 18),
                 TextAlign = ContentAlignment.TopRight,
                 ForeColor = DarkTheme.TextSecondary,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontMono,
                 UseMnemonic = false
             };
@@ -172,36 +159,36 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(grpSpawn);
 
-            var grpChaos = DarkTheme.CreateGroup("Creature Spawn Rate (0x - 100x) & Chaos Controls", 8, 390, 538, 174);
+            var grpChaos = DarkTheme.CreateGroup("Creature Spawn Rate (0x - 100x) & Chaos Controls", 8, 414, 538, 180, DarkTheme.AccentPurple);
 
-            (_barSpawnRate, _) = DarkTheme.CreateSliderRow(grpChaos, "Creature Spawn Rate", 12, 22, 244, 0, 100, cfg.SpawnRateMultiplier,
-                v => v == 0 ? "0x (OFF)" : $"{v}x", v => cfg.SpawnRateMultiplier = v);
+            (_barSpawnRate, _) = DarkTheme.CreateSliderRow(grpChaos, "Creature Spawn Rate", 12, 28, 244, 0, 100, cfg.SpawnRateMultiplier,
+                v => v == 0 ? "0x (OFF)" : $"{v}x", v => cfg.SpawnRateMultiplier = v, DarkTheme.AccentRed);
 
-            var btnS0 = DarkTheme.CreateButton("0x", 12, 68, 44, 24, DarkTheme.BgInput, () => SetSpawnRate(0));
-            var btnS1 = DarkTheme.CreateButton("1x", 60, 68, 44, 24, DarkTheme.BgInput, () => SetSpawnRate(1));
-            var btnS10 = DarkTheme.CreateButton("10x", 108, 68, 46, 24, DarkTheme.AccentBlue, () => SetSpawnRate(10));
-            var btnS50 = DarkTheme.CreateButton("50x", 158, 68, 46, 24, DarkTheme.AccentPurple, () => SetSpawnRate(50));
-            var btnS100 = DarkTheme.CreateButton("100x", 208, 68, 48, 24, DarkTheme.AccentRed, () => SetSpawnRate(100));
+            var btnS0 = DarkTheme.CreateButton("0x", 12, 74, 44, 24, DarkTheme.BgInput, () => SetSpawnRate(0));
+            var btnS1 = DarkTheme.CreateButton("1x", 60, 74, 44, 24, DarkTheme.BgInput, () => SetSpawnRate(1));
+            var btnS10 = DarkTheme.CreateButton("10x", 108, 74, 46, 24, DarkTheme.AccentBlue, () => SetSpawnRate(10));
+            var btnS50 = DarkTheme.CreateButton("50x", 158, 74, 46, 24, DarkTheme.AccentPurple, () => SetSpawnRate(50));
+            var btnS100 = DarkTheme.CreateButton("100x", 208, 74, 48, 24, DarkTheme.AccentRed, () => SetSpawnRate(100));
 
-            var btnButcher = DarkTheme.CreateButton("Butcher Hostiles (With Loot)", 12, 102, 244, 28, DarkTheme.AccentRed,
+            var btnButcher = DarkTheme.CreateButton("Butcher Hostiles (With Loot)", 12, 108, 244, 28, DarkTheme.AccentRed,
                 () => GameActions.EnqueueButcherHostiles(false));
-            var btnButcherAll = DarkTheme.CreateButton("Butcher ALL (+ Bosses)", 12, 136, 244, 28, DarkTheme.AccentPurple,
+            var btnButcherAll = DarkTheme.CreateButton("Butcher ALL (+ Bosses)", 12, 142, 244, 28, DarkTheme.AccentPurple,
                 () => GameActions.EnqueueButcherHostiles(true));
 
-            _chkFreeze = DarkTheme.CreateCheck("Freeze All Hostile Enemies", 280, 24, cfg.ChaosFreezeEnemies, v => cfg.ChaosFreezeEnemies = v);
+            _chkFreeze = DarkTheme.CreateCheck("Freeze All Hostile Enemies", 280, 30, cfg.ChaosFreezeEnemies, v => cfg.ChaosFreezeEnemies = v, null, null, DarkTheme.AccentCyan);
             _chkFreeze.ForeColor = DarkTheme.AccentCyan;
             _chkFreeze.Font = DarkTheme.FontBold;
 
-            _chkMagnet = DarkTheme.CreateCheck("Enemy Magnet to Cursor", 280, 50, cfg.ChaosEnemyMagnetToCursor, v => cfg.ChaosEnemyMagnetToCursor = v);
+            _chkMagnet = DarkTheme.CreateCheck("Enemy Magnet to Cursor", 280, 56, cfg.ChaosEnemyMagnetToCursor, v => cfg.ChaosEnemyMagnetToCursor = v, null, null, DarkTheme.AccentAmber);
             _chkMagnet.ForeColor = DarkTheme.AccentAmber;
             _chkMagnet.Font = DarkTheme.FontBold;
 
-            _chkVacuum = DarkTheme.CreateCheck("Global Item Vacuum (All Loot)", 280, 76, cfg.ChaosItemVacuum, v => cfg.ChaosItemVacuum = v);
+            _chkVacuum = DarkTheme.CreateCheck("Global Item Vacuum (All Loot)", 280, 82, cfg.ChaosItemVacuum, v => cfg.ChaosItemVacuum = v, null, null, DarkTheme.AccentGreen);
             _chkVacuum.ForeColor = DarkTheme.AccentGreen;
             _chkVacuum.Font = DarkTheme.FontBold;
 
-            var btnClearItems = DarkTheme.CreateButton("Clear Ground Items", 280, 102, 244, 28, DarkTheme.BgInput, GameActions.EnqueueClearGroundItems);
-            var btnResetChaos = DarkTheme.CreateButton("Reset Chaos Defaults", 280, 136, 244, 28, DarkTheme.BgInput, () =>
+            var btnClearItems = DarkTheme.CreateButton("Clear Ground Items", 280, 108, 244, 28, DarkTheme.BgInput, GameActions.EnqueueClearGroundItems);
+            var btnResetChaos = DarkTheme.CreateButton("Reset Chaos Defaults", 280, 142, 244, 28, DarkTheme.BgInput, () =>
             {
                 ModConfig.Instance.ResetChaosOnly();
                 SyncFromConfig();

@@ -38,6 +38,7 @@ namespace TerrariaModMenu.Core.Core
         public static void LoadLaunchMode(string baseDirectory)
         {
             BaseDirectory = baseDirectory ?? string.Empty;
+            ModLocalization.Initialize(BaseDirectory);
             CurrentMode = LaunchMode.Full;
             try
             {

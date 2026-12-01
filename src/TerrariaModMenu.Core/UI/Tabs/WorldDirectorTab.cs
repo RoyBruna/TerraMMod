@@ -8,338 +8,6 @@ using TerrariaModMenu.Core.Core;
 
 namespace TerrariaModMenu.Core.UI.Tabs
 {
-    internal sealed class DirectorCard : Panel
-    {
-        private readonly string _title;
-        private readonly string _subtitle;
-        private readonly Color _accent;
-
-        public DirectorCard(string title, string subtitle, Color accent, int x, int y, int w, int h)
-        {
-            _title = title;
-            _subtitle = subtitle;
-            _accent = accent;
-            Location = new Point(x, y);
-            Size = new Size(w, h);
-            BackColor = Color.FromArgb(22, 26, 35);
-            DoubleBuffered = true;
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            using (var bg = new SolidBrush(BackColor))
-            {
-                g.FillRectangle(bg, ClientRectangle);
-            }
-
-            using (var headerBrush = new LinearGradientBrush(
-                new Rectangle(0, 0, Width, 28),
-                Color.FromArgb(30, 36, 48),
-                Color.FromArgb(22, 26, 35),
-                LinearGradientMode.Horizontal))
-            {
-                g.FillRectangle(headerBrush, 1, 1, Width - 2, 26);
-            }
-
-            using (var accentBar = new SolidBrush(_accent))
-            {
-                g.FillRectangle(accentBar, 1, 1, 3, 26);
-            }
-
-            using (var divPen = new Pen(Color.FromArgb(38, 46, 62), 1))
-            {
-                g.DrawLine(divPen, 1, 27, Width - 2, 27);
-            }
-
-            TextRenderer.DrawText(
-                g,
-                _title,
-                DarkTheme.FontBold,
-                new Rectangle(12, 5, 290, 18),
-                DarkTheme.TextPrimary,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-
-            if (!string.IsNullOrEmpty(_subtitle))
-            {
-                TextRenderer.DrawText(
-                    g,
-                    _subtitle,
-                    DarkTheme.FontTiny,
-                    new Rectangle(Width - 235, 6, 224, 16),
-                    DarkTheme.TextSecondary,
-                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            }
-
-            using (var borderPen = new Pen(Color.FromArgb(44, 52, 70), 1))
-            {
-                g.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
-            }
-        }
-    }
-
-    internal sealed class StatusPill : Control
-    {
-        private Color _accent = DarkTheme.TextMuted;
-        private string _label = "-";
-
-        public StatusPill(int x, int y, int w, int h)
-        {
-            Location = new Point(x, y);
-            Size = new Size(w, h);
-            DoubleBuffered = true;
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
-        }
-
-        public void SetState(string label, Color accent)
-        {
-            if (string.Equals(_label, label, StringComparison.Ordinal) && _accent == accent)
-            {
-                return;
-            }
-            _label = label;
-            _accent = accent;
-            Invalidate();
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            Color fill = Color.FromArgb(
-                24 + _accent.R / 7,
-                26 + _accent.G / 7,
-                34 + _accent.B / 7);
-
-            using (var bg = new SolidBrush(fill))
-            {
-                g.FillRectangle(bg, 0, 0, Width - 1, Height - 1);
-            }
-
-            using (var pen = new Pen(Color.FromArgb(170, _accent), 1))
-            {
-                g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
-            }
-
-            using (var dot = new SolidBrush(_accent))
-            {
-                g.FillEllipse(dot, 6, (Height - 6) / 2, 6, 6);
-            }
-
-            TextRenderer.DrawText(
-                g,
-                _label,
-                DarkTheme.FontTiny,
-                new Rectangle(15, 0, Width - 18, Height),
-                DarkTheme.TextPrimary,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-        }
-    }
-
-    internal sealed class DirectorTileButton : Control
-    {
-        private readonly Color _accent;
-        private readonly Action _onClick;
-        private readonly bool _showDot;
-        private bool _active;
-        private bool _hovered;
-        private bool _pressed;
-        private string _title;
-        private string _tagText;
-
-        public DirectorTileButton(
-            string title,
-            string tagText,
-            int x, int y, int w, int h,
-            Color accent,
-            Action onClick,
-            bool showDot = true)
-        {
-            _title = title;
-            _tagText = tagText;
-            _accent = accent;
-            _onClick = onClick;
-            _showDot = showDot;
-
-            Location = new Point(x, y);
-            Size = new Size(w, h);
-            Cursor = Cursors.Hand;
-            DoubleBuffered = true;
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
-        }
-
-        public bool IsActive
-        {
-            get => _active;
-            set
-            {
-                if (_active != value)
-                {
-                    _active = value;
-                    Invalidate();
-                }
-            }
-        }
-
-        public void SetLabels(string title, string tagText)
-        {
-            if (string.Equals(_title, title, StringComparison.Ordinal) &&
-                string.Equals(_tagText, tagText, StringComparison.Ordinal))
-            {
-                return;
-            }
-            _title = title;
-            _tagText = tagText;
-            Invalidate();
-        }
-
-        protected override void OnMouseEnter(EventArgs e)
-        {
-            _hovered = true;
-            Invalidate();
-            base.OnMouseEnter(e);
-        }
-
-        protected override void OnMouseLeave(EventArgs e)
-        {
-            _hovered = false;
-            _pressed = false;
-            Invalidate();
-            base.OnMouseLeave(e);
-        }
-
-        protected override void OnMouseDown(MouseEventArgs e)
-        {
-            if (e.Button == MouseButtons.Left)
-            {
-                _pressed = true;
-                Invalidate();
-            }
-            base.OnMouseDown(e);
-        }
-
-        protected override void OnMouseUp(MouseEventArgs e)
-        {
-            bool trigger = _pressed && e.Button == MouseButtons.Left && ClientRectangle.Contains(e.Location);
-            _pressed = false;
-            Invalidate();
-            if (trigger && Enabled)
-            {
-                _onClick();
-            }
-            base.OnMouseUp(e);
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            Color bgCol;
-            Color borderCol;
-            Color titleCol;
-
-            if (!Enabled)
-            {
-                bgCol = Color.FromArgb(24, 27, 34);
-                borderCol = Color.FromArgb(36, 40, 50);
-                titleCol = DarkTheme.TextMuted;
-            }
-            else if (_active)
-            {
-                int boost = _hovered ? 12 : 0;
-                bgCol = Color.FromArgb(
-                    Math.Min(255, 22 + _accent.R / 4 + boost),
-                    Math.Min(255, 24 + _accent.G / 4 + boost),
-                    Math.Min(255, 32 + _accent.B / 4 + boost));
-                borderCol = _accent;
-                titleCol = Color.White;
-            }
-            else
-            {
-                bgCol = _pressed
-                    ? Color.FromArgb(40, 48, 64)
-                    : (_hovered ? Color.FromArgb(34, 41, 56) : Color.FromArgb(27, 32, 44));
-                borderCol = _hovered ? Color.FromArgb(145, _accent) : Color.FromArgb(48, 56, 74);
-                titleCol = _hovered ? Color.White : DarkTheme.TextPrimary;
-            }
-
-            using (var bg = new SolidBrush(bgCol))
-            {
-                g.FillRectangle(bg, 0, 0, Width - 1, Height - 1);
-            }
-
-            if (_active && Enabled)
-            {
-                using (var leftGlow = new SolidBrush(_accent))
-                {
-                    g.FillRectangle(leftGlow, 1, 1, 3, Height - 2);
-                }
-            }
-
-            using (var pen = new Pen(borderCol, _active ? 1.5f : 1f))
-            {
-                g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
-            }
-
-            int textX = _showDot ? 18 : 6;
-            if (_showDot)
-            {
-                int dotY = (Height - 7) / 2;
-                if (_active && Enabled)
-                {
-                    using var dotFill = new SolidBrush(_accent);
-                    g.FillEllipse(dotFill, 8, dotY, 7, 7);
-                }
-                else
-                {
-                    using var dotPen = new Pen(Enabled ? Color.FromArgb(115, 130, 155) : Color.FromArgb(65, 72, 86), 1.2f);
-                    g.DrawEllipse(dotPen, 8, dotY, 6, 6);
-                }
-            }
-
-            if (!string.IsNullOrEmpty(_tagText))
-            {
-                TextRenderer.DrawText(
-                    g,
-                    _title,
-                    _active ? DarkTheme.FontBold : DarkTheme.FontTiny,
-                    new Rectangle(textX, 2, Width - textX - 4, Height / 2),
-                    titleCol,
-                    TextFormatFlags.Left | TextFormatFlags.Bottom | TextFormatFlags.NoPrefix);
-
-                Color subCol = _active
-                    ? Color.FromArgb(
-                        Math.Min(255, _accent.R + (255 - _accent.R) / 2),
-                        Math.Min(255, _accent.G + (255 - _accent.G) / 2),
-                        Math.Min(255, _accent.B + (255 - _accent.B) / 2))
-                    : DarkTheme.TextSecondary;
-
-                TextRenderer.DrawText(
-                    g,
-                    _tagText,
-                    DarkTheme.FontTiny,
-                    new Rectangle(textX, Height / 2, Width - textX - 4, Height / 2 - 2),
-                    subCol,
-                    TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPrefix);
-            }
-            else
-            {
-                TextRenderer.DrawText(
-                    g,
-                    _title,
-                    _active ? DarkTheme.FontBold : DarkTheme.FontTiny,
-                    new Rectangle(textX, 0, Width - textX - 5, Height),
-                    titleCol,
-                    (_showDot ? TextFormatFlags.Left : TextFormatFlags.HorizontalCenter) | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            }
-        }
-    }
-
     internal sealed class WorldDirectorTab : Panel
     {
         private static readonly string[] MoonPhases =
@@ -441,7 +109,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(_heroBanner);
 
-            var cardDiff = new DirectorCard("Difficulty, World Stage & Clock", "Live instant world switch", DarkTheme.AccentAmber, 8, 86, 538, 146);
+            var cardDiff = new StyledCard("Difficulty, World Stage & Clock", "Live instant world switch", DarkTheme.AccentAmber, 8, 86, 538, 146, 27);
 
             _diffButtons[0] = new DirectorTileButton("Classic", "Normal 1.0x", 10, 36, 124, 34, DarkTheme.AccentGreen, () => WorldDirectorEngine.EnqueueSetDifficulty(0));
             _diffButtons[1] = new DirectorTileButton("Expert", "Loot Bags", 140, 36, 124, 34, DarkTheme.AccentAmber, () => WorldDirectorEngine.EnqueueSetDifficulty(1));
@@ -490,7 +158,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(cardDiff);
 
-            var cardEvents = new DirectorCard("Sky Events & Invasions Director", "Click any tile to start or stop", DarkTheme.AccentRed, 8, 240, 538, 178);
+            var cardEvents = new StyledCard("Sky Events & Invasions Director", "Click any tile to start or stop", DarkTheme.AccentRed, 8, 240, 538, 178, 27);
 
             _btnBloodMoon = new DirectorTileButton("Blood Moon", "", 10, 36, 124, 28, DarkTheme.AccentRed, WorldDirectorEngine.EnqueueToggleBloodMoon);
             _btnEclipse = new DirectorTileButton("Solar Eclipse", "", 140, 36, 124, 28, DarkTheme.AccentAmber, WorldDirectorEngine.EnqueueToggleEclipse);
@@ -519,7 +187,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(cardEvents);
 
-            var cardWeather = new DirectorCard("Weather & Atmosphere", "Instant rain, sandstorm & wind", DarkTheme.AccentCyan, 8, 426, 538, 96);
+            var cardWeather = new StyledCard("Weather & Atmosphere", "Instant rain, sandstorm & wind", DarkTheme.AccentCyan, 8, 426, 538, 96, 27);
 
             _btnRain = new DirectorTileButton("Rainstorm", "", 10, 36, 124, 28, DarkTheme.AccentBlue, WorldDirectorEngine.EnqueueToggleRain);
             _btnSandstorm = new DirectorTileButton("Sandstorm", "", 140, 36, 124, 28, DarkTheme.AccentAmber, WorldDirectorEngine.EnqueueToggleSandstorm);
@@ -550,7 +218,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(cardWeather);
 
-            var cardBosses = new DirectorCard("Boss & Progression Flags", "Green dot = defeated in world", DarkTheme.AccentPurple, 8, 530, 538, 224);
+            var cardBosses = new StyledCard("Boss & Progression Flags", "Green dot = defeated in world", DarkTheme.AccentPurple, 8, 530, 538, 224, 27);
 
             var btnPreHm = DarkTheme.CreateButton("Pre-HM Clear", 10, 36, 124, 24, DarkTheme.BgInput, () => WorldDirectorEngine.EnqueueApplyBossPreset(0));
             var btnMechs = DarkTheme.CreateButton("All Mechs", 140, 36, 124, 24, DarkTheme.AccentBlue, () => WorldDirectorEngine.EnqueueApplyBossPreset(1));
@@ -607,7 +275,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             }
             Controls.Add(cardBosses);
 
-            var cardPurify = new DirectorCard("World Biome Purifier & Brush", "Native Terraria tile + wall converter", DarkTheme.AccentGreen, 8, 762, 538, 128);
+            var cardPurify = new StyledCard("World Biome Purifier & Brush", "Native Terraria tile + wall converter", DarkTheme.AccentGreen, 8, 762, 538, 128, 27);
 
             var btnPurifyAll = DarkTheme.CreateButton("Purify Entire World (0%)", 10, 36, 194, 28, DarkTheme.AccentGreen,
                 () => RunWorldPurify(true));
@@ -620,15 +288,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             btnPurifyEvil.Font = DarkTheme.FontTiny;
             btnPurifyLocal.Font = DarkTheme.FontTiny;
 
-            var lblBrush = new Label
-            {
-                Text = "80t Brush:",
-                Location = new Point(10, 74),
-                Size = new Size(66, 18),
-                ForeColor = DarkTheme.TextSecondary,
-                Font = DarkTheme.FontTiny,
-                UseMnemonic = false
-            };
+            var lblBrush = DarkTheme.CreateLabel("80t Brush:", 10, 74, 66, 18, DarkTheme.TextSecondary, DarkTheme.FontTiny);
 
             var btnHallow = DarkTheme.CreateButton("Hallow", 78, 70, 86, 25, Color.FromArgb(6, 150, 190),
                 () => RunLocalBrush(BiomeConversionID.Hallow, "Hallow Brush"));

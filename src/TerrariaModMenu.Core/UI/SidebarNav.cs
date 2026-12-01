@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using TerrariaModMenu.Core.Core;
 
 namespace TerrariaModMenu.Core.UI
 {
@@ -38,7 +39,7 @@ namespace TerrariaModMenu.Core.UI
         }
     }
 
-    internal sealed class SidebarNavItem : Control
+    internal sealed class SidebarNavItem : Control, ILocalizableControl
     {
         private bool _hovered;
         private bool _selected;
@@ -68,9 +69,14 @@ namespace TerrariaModMenu.Core.UI
                 ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.Selectable,
                 true);
-            Height = 28;
+            Height = 27;
             Cursor = Cursors.Hand;
             TabStop = false;
+        }
+
+        public void RefreshLocalization()
+        {
+            Invalidate();
         }
 
         protected override void OnMouseEnter(EventArgs e)
@@ -90,24 +96,30 @@ namespace TerrariaModMenu.Core.UI
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            Color bg = _selected
-                ? DarkTheme.BgSelected
-                : (_hovered ? DarkTheme.BgHover : DarkTheme.BgSidebar);
-
-            using (var bgBrush = new SolidBrush(bg))
-            {
-                g.FillRectangle(bgBrush, ClientRectangle);
-            }
 
             if (_selected)
             {
+                Color tintLeft = Color.FromArgb(
+                    Math.Min(255, 22 + Section.Accent.R / 5),
+                    Math.Min(255, 26 + Section.Accent.G / 5),
+                    Math.Min(255, 36 + Section.Accent.B / 5));
+                using var grad = new LinearGradientBrush(
+                    ClientRectangle,
+                    tintLeft,
+                    DarkTheme.BgSelected,
+                    LinearGradientMode.Horizontal);
+                g.FillRectangle(grad, ClientRectangle);
+
                 using var barBrush = new SolidBrush(Section.Accent);
-                g.FillRectangle(barBrush, 0, 3, 3, Height - 6);
+                g.FillRectangle(barBrush, 0, 2, 3, Height - 4);
             }
             else
             {
+                using var bgBrush = new SolidBrush(_hovered ? DarkTheme.BgHover : DarkTheme.BgSidebar);
+                g.FillRectangle(bgBrush, ClientRectangle);
+
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                using var dotBrush = new SolidBrush(Color.FromArgb(_hovered ? 215 : 130, Section.Accent));
+                using var dotBrush = new SolidBrush(Color.FromArgb(_hovered ? 225 : 135, Section.Accent));
                 g.FillEllipse(dotBrush, 10, (Height - 6) / 2, 6, 6);
                 g.SmoothingMode = SmoothingMode.Default;
             }
@@ -117,12 +129,12 @@ namespace TerrariaModMenu.Core.UI
             var textRect = new Rectangle(textLeft, 0, Math.Max(10, Width - textLeft - rightReserve), Height);
 
             Color fg = _selected
-                ? DarkTheme.TextPrimary
+                ? Color.White
                 : (_hovered ? DarkTheme.TextPrimary : DarkTheme.TextSecondary);
 
             TextRenderer.DrawText(
                 g,
-                Section.Title,
+                ModLocalization.T(Section.Title),
                 _selected ? DarkTheme.FontNavBold : DarkTheme.FontNav,
                 textRect,
                 fg,
@@ -147,6 +159,7 @@ namespace TerrariaModMenu.Core.UI
     internal sealed class SidebarNav : Panel
     {
         private readonly Panel _scrollHost;
+        private readonly Label _lblHotkeys;
         private readonly List<SidebarNavItem> _items = new List<SidebarNavItem>();
         private readonly Dictionary<string, SidebarNavItem> _byKey = new Dictionary<string, SidebarNavItem>(StringComparer.OrdinalIgnoreCase);
         private string _lastCategory = string.Empty;
@@ -165,7 +178,7 @@ namespace TerrariaModMenu.Core.UI
             {
                 Dock = DockStyle.Bottom,
                 Height = 56,
-                BackColor = Color.FromArgb(11, 13, 18),
+                BackColor = Color.FromArgb(10, 12, 17),
                 Padding = new Padding(10, 6, 8, 6)
             };
             footer.Paint += (_, e) =>
@@ -174,15 +187,15 @@ namespace TerrariaModMenu.Core.UI
                 e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0);
             };
 
-            var lblHotkeys = new Label
+            _lblHotkeys = new Label
             {
-                Text = "[INS] Show / Hide\n[F3]  Cursor Teleport\n[F4]  Spawn NPC",
                 Dock = DockStyle.Fill,
                 ForeColor = DarkTheme.TextMuted,
                 Font = DarkTheme.FontTiny,
                 UseMnemonic = false
             };
-            footer.Controls.Add(lblHotkeys);
+            _lblHotkeys.Text = ModLocalization.RegisterCanonical(_lblHotkeys, "[INS] Show / Hide\n[F3]  Cursor Teleport\n[F4]  Spawn NPC");
+            footer.Controls.Add(_lblHotkeys);
 
             _scrollHost = new Panel
             {
@@ -221,22 +234,23 @@ namespace TerrariaModMenu.Core.UI
             {
                 if (_items.Count > 0)
                 {
-                    _nextY += 5;
+                    _nextY += 4;
                 }
 
+                string catUpper = section.Category.ToUpperInvariant();
                 var lblCat = new Label
                 {
-                    Text = section.Category.ToUpperInvariant(),
                     Location = new Point(10, _nextY),
-                    Size = new Size(Width - 28, 16),
+                    Size = new Size(Width - 24, 15),
                     ForeColor = DarkTheme.TextMuted,
                     BackColor = Color.Transparent,
                     Font = DarkTheme.FontCategory,
                     UseMnemonic = false,
                     TextAlign = ContentAlignment.MiddleLeft
                 };
+                lblCat.Text = ModLocalization.RegisterCanonical(lblCat, catUpper);
                 _scrollHost.Controls.Add(lblCat);
-                _nextY += 17;
+                _nextY += 16;
                 _lastCategory = section.Category;
             }
 
