@@ -352,7 +352,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             });
             Controls.Add(grpMap);
 
-            _refreshTimer = new Timer { Interval = 2500, Enabled = true };
+            _refreshTimer = new Timer { Interval = 4000, Enabled = false };
             _refreshTimer.Tick += (_, _) =>
             {
                 if (Visible)
@@ -364,7 +364,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             var grpOptions = DarkTheme.CreateGroup("Map Controls & Radar Filters", 8, 316, 538, 78, DarkTheme.AccentBlue);
 
             _chkInstantTp = DarkTheme.CreateCheck("Instant TP on Left-Click", 12, 28, false, _ => { }, null, null, DarkTheme.AccentGreen);
-            _chkAutoRefresh = DarkTheme.CreateCheck("Auto-Refresh (2.5s)", 194, 28, true, v => _refreshTimer.Enabled = v, null, null, DarkTheme.AccentCyan);
+            _chkAutoRefresh = DarkTheme.CreateCheck("Auto-Refresh (2.5s)", 194, 28, false, v => _refreshTimer.Enabled = v, null, null, DarkTheme.AccentCyan);
 
             var chkLandmarks = DarkTheme.CreateCheck("Landmarks", 346, 28, true, v => { _canvas.ShowLandmarks = v; _canvas.Invalidate(); }, null, null, DarkTheme.AccentAmber);
             var chkNpcs = DarkTheme.CreateCheck("NPCs", 442, 28, true, v => { _canvas.ShowNpcs = v; _canvas.Invalidate(); }, null, null, DarkTheme.AccentCyan);

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>x86</Platforms>
+    <Prefer32Bit>true</Prefer32Bit>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>TerrariaModMenu.Launcher</RootNamespace>
+    <AssemblyName>TerraMMod</AssemblyName>
+    <ApplicationIcon>..\TerrariaModMenu.Core\Assets\app.ico</ApplicationIcon>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\TerrariaModMenu.Core\Assets\logo.jpg">
+      <LogicalName>TerrariaModMenu.Launcher.Assets.logo.jpg</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\TerrariaModMenu.Core\Assets\app.ico">
+      <LogicalName>TerrariaModMenu.Launcher.Assets.app.ico</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

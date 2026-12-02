@@ -52,6 +52,7 @@ namespace TerrariaModMenu.Core.UI
         private bool _prevInsertDown;
         private bool _prevF3Down;
         private bool _prevF4Down;
+        private int _uiRefreshCounter;
         private int _langPollCounter;
 
         public MainForm()
@@ -354,7 +355,7 @@ namespace TerrariaModMenu.Core.UI
             _sidebar.SelectSection(safeMode ? "settings" : "survival");
             ApplyLocalization();
 
-            _telemetryTimer = new Timer { Interval = 100 };
+            _telemetryTimer = new Timer { Interval = 75 };
             _telemetryTimer.Tick += (_, _) => OnTimerTick();
             _telemetryTimer.Start();
 
@@ -563,8 +564,15 @@ namespace TerrariaModMenu.Core.UI
             {
                 PollHotkeys();
 
+                _uiRefreshCounter++;
+                if (_uiRefreshCounter < 4)
+                {
+                    return;
+                }
+                _uiRefreshCounter = 0;
+
                 _langPollCounter++;
-                if (_langPollCounter >= 10)
+                if (_langPollCounter >= 4)
                 {
                     _langPollCounter = 0;
                     ModLocalization.SyncWithGameLanguage();
@@ -606,17 +614,20 @@ namespace TerrariaModMenu.Core.UI
                         _pillState.SetState(ModLocalization.T("MP GUARD (PAUSED)"), DarkTheme.AccentAmber);
                     }
 
-                    _lblPlayerInfo.Text =
-                        $"{snap.PlayerName} @ {snap.WorldName} | HP {snap.Life}/{snap.LifeMax} | MP {snap.Mana}/{snap.ManaMax} | DEF {snap.Defense}";
-                    _lblHeldInfo.Text = snap.HeldItem.Valid
-                        ? $"Held: {snap.HeldItem.Name} [{snap.HeldItem.Category}] DMG:{snap.HeldItem.Damage} UT:{snap.HeldItem.UseTime} | Buffs:{snap.ActiveBuffCount}"
-                        : $"Held: (empty) | Buffs:{snap.ActiveBuffCount} | [INSERT] Hide/Show";
+                    SetLabelIfChanged(
+                        _lblPlayerInfo,
+                        $"{snap.PlayerName} @ {snap.WorldName} | HP {snap.Life}/{snap.LifeMax} | MP {snap.Mana}/{snap.ManaMax} | DEF {snap.Defense}");
+                    SetLabelIfChanged(
+                        _lblHeldInfo,
+                        snap.HeldItem.Valid
+                            ? $"Held: {snap.HeldItem.Name} [{snap.HeldItem.Category}] DMG:{snap.HeldItem.Damage} UT:{snap.HeldItem.UseTime} | Buffs:{snap.ActiveBuffCount}"
+                            : $"Held: (empty) | Buffs:{snap.ActiveBuffCount} | [INSERT] Hide/Show");
                 }
                 else
                 {
                     _pillState.SetState(ModLocalization.T("MAIN MENU"), DarkTheme.AccentAmber);
-                    _lblPlayerInfo.Text = ModLocalization.T("Waiting for world load...");
-                    _lblHeldInfo.Text = ModLocalization.T("Held: - | [INSERT] Hide/Show");
+                    SetLabelIfChanged(_lblPlayerInfo, ModLocalization.T("Waiting for world load..."));
+                    SetLabelIfChanged(_lblHeldInfo, ModLocalization.T("Held: - | [INSERT] Hide/Show"));
                 }
 
                 if (_fishingTab.Visible)
@@ -643,6 +654,14 @@ namespace TerrariaModMenu.Core.UI
             catch (Exception ex)
             {
                 ModLogger.Error("MainForm.OnTimerTick", ex);
+            }
+        }
+
+        private static void SetLabelIfChanged(Label lbl, string nextText)
+        {
+            if (!string.Equals(lbl.Text, nextText, StringComparison.Ordinal))
+            {
+                lbl.Text = nextText;
             }
         }
 
