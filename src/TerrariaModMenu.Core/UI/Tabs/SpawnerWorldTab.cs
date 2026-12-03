@@ -117,7 +117,11 @@ namespace TerrariaModMenu.Core.UI.Tabs
             btnTpSpawn.ForeColor = Color.Black;
             var btnTpCursor = DarkTheme.CreateButton("TP Cursor", 142, 178, 126, 24, DarkTheme.AccentCyan, GameActions.EnqueueTeleportToCursor);
             btnTpCursor.ForeColor = Color.Black;
-            _chkTpHotkey = DarkTheme.CreateCheck("F3 Hotkey -> Teleport to Cursor", 12, 208, cfg.HotkeyTeleportCursor, v => cfg.HotkeyTeleportCursor = v, null, null, DarkTheme.AccentCyan);
+            _chkTpHotkey = DarkTheme.CreateCheck("F3 Hotkey -> Teleport to Cursor", 12, 208, cfg.HotkeyTeleportCursor, v =>
+            {
+                cfg.HotkeyTeleportCursor = v;
+                HotkeyManager.SetEnabled(HotkeyAction.TeleportCursor, v, true);
+            }, null, null, DarkTheme.AccentCyan);
 
             grpWorld.Controls.AddRange(new Control[] { btnTpSpawn, btnTpCursor, _chkTpHotkey });
             Controls.Add(grpWorld);

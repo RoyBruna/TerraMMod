@@ -232,11 +232,17 @@ namespace TerrariaModMenu.Core.Core
             BonusCritChance = 0;
 
             RapidFireMelee = false;
+            RapidFireMeleeTicks = 4;
             RapidFireRanged = false;
+            RapidFireRangedTicks = 3;
             RapidFireMagic = false;
+            RapidFireMagicTicks = 3;
             RapidFireThrowables = false;
+            RapidFireThrowablesTicks = 4;
             RapidFireTools = false;
+            RapidFireToolsTicks = 2;
             RapidFireBlocks = false;
+            RapidFireBlocksTicks = 2;
             ForceAutoReuseAll = false;
             InfiniteAmmo = false;
             InfiniteThrowables = false;

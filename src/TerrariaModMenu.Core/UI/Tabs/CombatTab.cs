@@ -13,6 +13,12 @@ namespace TerrariaModMenu.Core.UI.Tabs
         private readonly CheckBox _chkThrow;
         private readonly CheckBox _chkTools;
         private readonly CheckBox _chkBlocks;
+        private readonly DarkSlider _barMeleeTicks;
+        private readonly DarkSlider _barRangedTicks;
+        private readonly DarkSlider _barMagicTicks;
+        private readonly DarkSlider _barThrowTicks;
+        private readonly DarkSlider _barToolsTicks;
+        private readonly DarkSlider _barBlocksTicks;
 
         private readonly CheckBox _chkAutoReuse;
         private readonly CheckBox _chkInfAmmo;
@@ -51,17 +57,17 @@ namespace TerrariaModMenu.Core.UI.Tabs
 
             var grpRapid = DarkTheme.CreateGroup("Rapid Fire by Category (ticks/use)", 8, 8, 538, 228, DarkTheme.AccentRed);
 
-            _chkMelee = AddRapidRow(grpRapid, "Melee (Swords, Spears, Yoyos)", 12, 30, cfg.RapidFireMelee, cfg.RapidFireMeleeTicks,
+            (_chkMelee, _barMeleeTicks) = AddRapidRow(grpRapid, "Melee (Swords, Spears, Yoyos)", 12, 30, cfg.RapidFireMelee, cfg.RapidFireMeleeTicks,
                 v => cfg.RapidFireMelee = v, t => cfg.RapidFireMeleeTicks = t);
-            _chkRanged = AddRapidRow(grpRapid, "Ranged (Bows, Guns, Launchers)", 12, 62, cfg.RapidFireRanged, cfg.RapidFireRangedTicks,
+            (_chkRanged, _barRangedTicks) = AddRapidRow(grpRapid, "Ranged (Bows, Guns, Launchers)", 12, 62, cfg.RapidFireRanged, cfg.RapidFireRangedTicks,
                 v => cfg.RapidFireRanged = v, t => cfg.RapidFireRangedTicks = t);
-            _chkMagic = AddRapidRow(grpRapid, "Magic & Summon (Staves, Tomes)", 12, 94, cfg.RapidFireMagic, cfg.RapidFireMagicTicks,
+            (_chkMagic, _barMagicTicks) = AddRapidRow(grpRapid, "Magic & Summon (Staves, Tomes)", 12, 94, cfg.RapidFireMagic, cfg.RapidFireMagicTicks,
                 v => cfg.RapidFireMagic = v, t => cfg.RapidFireMagicTicks = t);
-            _chkThrow = AddRapidRow(grpRapid, "Throwables (Grenades, Bombs, Shurikens)", 12, 126, cfg.RapidFireThrowables, cfg.RapidFireThrowablesTicks,
+            (_chkThrow, _barThrowTicks) = AddRapidRow(grpRapid, "Throwables (Grenades, Bombs, Shurikens)", 12, 126, cfg.RapidFireThrowables, cfg.RapidFireThrowablesTicks,
                 v => cfg.RapidFireThrowables = v, t => cfg.RapidFireThrowablesTicks = t);
-            _chkTools = AddRapidRow(grpRapid, "Tools (Pickaxes, Axes, Hammers)", 12, 158, cfg.RapidFireTools, cfg.RapidFireToolsTicks,
+            (_chkTools, _barToolsTicks) = AddRapidRow(grpRapid, "Tools (Pickaxes, Axes, Hammers)", 12, 158, cfg.RapidFireTools, cfg.RapidFireToolsTicks,
                 v => cfg.RapidFireTools = v, t => cfg.RapidFireToolsTicks = t);
-            _chkBlocks = AddRapidRow(grpRapid, "Blocks & Walls", 12, 190, cfg.RapidFireBlocks, cfg.RapidFireBlocksTicks,
+            (_chkBlocks, _barBlocksTicks) = AddRapidRow(grpRapid, "Blocks & Walls", 12, 190, cfg.RapidFireBlocks, cfg.RapidFireBlocksTicks,
                 v => cfg.RapidFireBlocks = v, t => cfg.RapidFireBlocksTicks = t);
 
             Controls.Add(grpRapid);
@@ -131,7 +137,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             Controls.Add(grpProj);
         }
 
-        private static CheckBox AddRapidRow(
+        private static (CheckBox Check, DarkSlider Slider) AddRapidRow(
             Control parent, string label, int x, int y, bool initChecked, int initTicks,
             Action<bool> onToggle, Action<int> onTicks)
         {
@@ -163,7 +169,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             parent.Controls.Add(bar);
             parent.Controls.Add(chk);
             parent.Controls.Add(lbl);
-            return chk;
+            return (chk, bar);
         }
 
         private static NumericUpDown AddField(Control parent, string caption, int x, int y, decimal min, decimal max, decimal val, int decimals = 0)
@@ -233,6 +239,12 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _chkThrow.Checked = cfg.RapidFireThrowables;
             _chkTools.Checked = cfg.RapidFireTools;
             _chkBlocks.Checked = cfg.RapidFireBlocks;
+            _barMeleeTicks.Value = ClampSlider(_barMeleeTicks, cfg.RapidFireMeleeTicks);
+            _barRangedTicks.Value = ClampSlider(_barRangedTicks, cfg.RapidFireRangedTicks);
+            _barMagicTicks.Value = ClampSlider(_barMagicTicks, cfg.RapidFireMagicTicks);
+            _barThrowTicks.Value = ClampSlider(_barThrowTicks, cfg.RapidFireThrowablesTicks);
+            _barToolsTicks.Value = ClampSlider(_barToolsTicks, cfg.RapidFireToolsTicks);
+            _barBlocksTicks.Value = ClampSlider(_barBlocksTicks, cfg.RapidFireBlocksTicks);
             _chkAutoReuse.Checked = cfg.ForceAutoReuseAll;
             _chkInfAmmo.Checked = cfg.InfiniteAmmo;
             _chkInfThrow.Checked = cfg.InfiniteThrowables;
@@ -241,11 +253,13 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _chkHoming.Checked = cfg.ProjectileUniversalHoming;
             _chkWallPierce.Checked = cfg.ProjectileNoTileCollide;
             _chkInfPierce.Checked = cfg.ProjectileInfinitePierce;
-            _barMultiCount.Value = cfg.ProjectileMultishotCount;
-            _barMultiSpread.Value = (int)cfg.ProjectileMultishotSpreadDeg;
-            _barHomingRange.Value = (int)cfg.ProjectileHomingRange;
-            _barHomingTurn.Value = (int)(cfg.ProjectileHomingTurn * 100f);
-            _barProjSpeed.Value = (int)(cfg.ProjectileSpeedMultiplier * 10f);
+            _barMultiCount.Value = ClampSlider(_barMultiCount, cfg.ProjectileMultishotCount);
+            _barMultiSpread.Value = ClampSlider(_barMultiSpread, (int)Math.Round(cfg.ProjectileMultishotSpreadDeg));
+            _barHomingRange.Value = ClampSlider(_barHomingRange, (int)Math.Round(cfg.ProjectileHomingRange));
+            _barHomingTurn.Value = ClampSlider(_barHomingTurn, (int)Math.Round(cfg.ProjectileHomingTurn * 100f));
+            _barProjSpeed.Value = ClampSlider(_barProjSpeed, (int)Math.Round(cfg.ProjectileSpeedMultiplier * 10f));
         }
+
+        private static int ClampSlider(DarkSlider bar, int value) => Math.Max(bar.Minimum, Math.Min(bar.Maximum, value));
     }
 }

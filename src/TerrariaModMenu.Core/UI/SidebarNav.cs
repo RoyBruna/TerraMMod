@@ -194,7 +194,7 @@ namespace TerrariaModMenu.Core.UI
                 Font = DarkTheme.FontTiny,
                 UseMnemonic = false
             };
-            _lblHotkeys.Text = ModLocalization.RegisterCanonical(_lblHotkeys, "[INS] Show / Hide\n[F3]  Cursor Teleport\n[F4]  Spawn NPC");
+            RefreshHotkeyLegend();
             footer.Controls.Add(_lblHotkeys);
 
             _scrollHost = new Panel
@@ -266,6 +266,15 @@ namespace TerrariaModMenu.Core.UI
             _byKey[section.Key] = item;
             _nextY += item.Height + 1;
             SyncItemWidths();
+        }
+
+        public void RefreshHotkeyLegend()
+        {
+            string legend = HotkeyManager.BuildSidebarLegend();
+            if (!string.Equals(_lblHotkeys.Text, legend, StringComparison.Ordinal))
+            {
+                _lblHotkeys.Text = legend;
+            }
         }
 
         public void SelectSection(string key)

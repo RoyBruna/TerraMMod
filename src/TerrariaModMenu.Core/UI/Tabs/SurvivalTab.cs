@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using TerrariaModMenu.Core.Core;
@@ -102,8 +103,17 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _chkBreath.Checked = cfg.InfiniteBreathAndLava;
             _chkNoKb.Checked = cfg.NoKnockback;
             _chkNoClip.Checked = cfg.NoClip;
-            _barNoClipSpd.Value = (int)cfg.NoClipSpeed;
-            ResetSliders();
+            _barNoClipSpd.Value = Clamp(_barNoClipSpd, (int)Math.Round(cfg.NoClipSpeed));
+            _barMoveSpd.Value = Clamp(_barMoveSpd, (int)Math.Round(cfg.MoveSpeedMultiplier * 10f));
+            _barJump.Value = Clamp(_barJump, (int)Math.Round(cfg.JumpBoostBonus * 10f));
+            _barDefense.Value = Clamp(_barDefense, cfg.BonusDefense);
+            _barRegen.Value = Clamp(_barRegen, cfg.BonusLifeRegen);
+            _barReach.Value = Clamp(_barReach, cfg.ReachBonusTiles);
+            _barMining.Value = Clamp(_barMining, (int)Math.Round(cfg.MiningSpeedMultiplier * 10f));
+            _barDamage.Value = Clamp(_barDamage, (int)Math.Round(cfg.GlobalDamageMultiplier * 10f));
+            _barCrit.Value = Clamp(_barCrit, cfg.BonusCritChance);
         }
+
+        private static int Clamp(DarkSlider bar, int value) => Math.Max(bar.Minimum, Math.Min(bar.Maximum, value));
     }
 }

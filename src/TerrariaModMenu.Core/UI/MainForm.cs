@@ -1,8 +1,8 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Terraria;
 using TerrariaModMenu.Core.Core;
 using TerrariaModMenu.Core.Patches;
 using TerrariaModMenu.Core.UI.Tabs;
@@ -11,13 +11,6 @@ namespace TerrariaModMenu.Core.UI
 {
     internal sealed class MainForm : Form
     {
-        private const int VK_INSERT = 0x2D;
-        private const int VK_F3 = 0x72;
-        private const int VK_F4 = 0x73;
-
-        [DllImport("user32.dll")]
-        private static extern short GetAsyncKeyState(int vKey);
-
         private readonly Timer _telemetryTimer;
         private Timer? _fadeInTimer;
         private readonly StatusPill _pillLang;
@@ -40,24 +33,24 @@ namespace TerrariaModMenu.Core.UI
         private readonly SummonerTab _summonerTab;
         private readonly FishingTab _fishingTab;
         private readonly CraftingTab _craftingTab;
+        private readonly XRayInspectorTab _xrayTab;
         private readonly PotionsTab _potionsTab;
         private readonly EntitiesChaosTab _entitiesTab;
         private readonly SpawnerWorldTab _spawnerTab;
         private readonly MapTab _mapTab;
         private readonly WorldDirectorTab _worldDirectorTab;
+        private readonly ProfilesKeybindsTab _profilesTab;
         private readonly SettingsTab _settingsTab;
 
         private SidebarSection? _activeSection;
         private Control? _activeBody;
-        private bool _prevInsertDown;
-        private bool _prevF3Down;
-        private bool _prevF4Down;
         private int _uiRefreshCounter;
         private int _langPollCounter;
 
         public MainForm()
         {
             ModLocalization.SyncWithGameLanguage();
+            HotkeyManager.Initialize();
             bool safeMode = ModRuntime.CurrentMode == LaunchMode.Safe;
 
             Text = safeMode ? "TerraMMod [x86 - Safe Mode]" : "TerraMMod [x86 - Full Mode]";
@@ -265,11 +258,13 @@ namespace TerrariaModMenu.Core.UI
             _summonerTab = new SummonerTab();
             _fishingTab = new FishingTab();
             _craftingTab = new CraftingTab();
+            _xrayTab = new XRayInspectorTab();
             _potionsTab = new PotionsTab();
             _entitiesTab = new EntitiesChaosTab();
             _spawnerTab = new SpawnerWorldTab();
             _mapTab = new MapTab();
             _worldDirectorTab = new WorldDirectorTab();
+            _profilesTab = new ProfilesKeybindsTab(SyncAllTabsFromConfig);
             _settingsTab = new SettingsTab(this, ResetAllDefaults, ReloadHooksLive, ToggleHooksAttached, Close);
 
             if (safeMode)
@@ -343,6 +338,16 @@ namespace TerrariaModMenu.Core.UI
                 DarkTheme.AccentAmber, _craftingTab, null, safeMode));
 
             RegisterSection(new SidebarSection(
+                "xray", "Tools", "X-Ray Inspector",
+                "Live cursor tile, wall, liquid, wire, chest and NPC AI[] inspector",
+                DarkTheme.AccentCyan, _xrayTab, () => _xrayTab.RefreshInspection(true), false));
+
+            RegisterSection(new SidebarSection(
+                "profiles", "System", "Profiles & Keys",
+                "JSON config presets, startup auto-load and rebindable global hotkeys",
+                DarkTheme.AccentPurple, _profilesTab, () => _profilesTab.RefreshAll(), false));
+
+            RegisterSection(new SidebarSection(
                 "settings", "System", "Settings & Info",
                 "Window controls, language, recovery and active Harmony hooks",
                 DarkTheme.AccentBlue, _settingsTab, () => _settingsTab.RefreshDiagnostics(), false));
@@ -351,7 +356,13 @@ namespace TerrariaModMenu.Core.UI
             Controls.Add(_sidebar);
             Controls.Add(header);
 
+            if (!safeMode && ProfileStore.TryApplyAutoLoadOnStartup(out _))
+            {
+                SyncAllTabsFromConfig();
+            }
+
             ModLocalization.LanguageChanged += OnLanguageChanged;
+            HotkeyManager.BindingsChanged += OnHotkeysChanged;
             _sidebar.SelectSection(safeMode ? "settings" : "survival");
             ApplyLocalization();
 
@@ -396,6 +407,32 @@ namespace TerrariaModMenu.Core.UI
             ApplyLocalization();
         }
 
+        private void OnHotkeysChanged()
+        {
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            if (InvokeRequired && IsHandleCreated)
+            {
+                try { BeginInvoke(new Action(RefreshHotkeyLabels)); }
+                catch { }
+                return;
+            }
+
+            RefreshHotkeyLabels();
+        }
+
+        private void RefreshHotkeyLabels()
+        {
+            _sidebar.RefreshHotkeyLegend();
+            if (_xrayTab.Visible)
+            {
+                _xrayTab.RefreshInspection(true);
+            }
+        }
+
         public void ApplyLocalization()
         {
             try
@@ -409,8 +446,9 @@ namespace TerrariaModMenu.Core.UI
                 }
 
                 ModLocalization.ApplyToTree(this);
+                _sidebar.RefreshHotkeyLegend();
                 _pillState.SetState(ModLocalization.T("MAIN MENU"), DarkTheme.AccentAmber);
-                _lblHeldInfo.Text = ModLocalization.T("Held: - | [INSERT] Hide/Show");
+                _lblHeldInfo.Text = $"Held: - | [{HotkeyManager.GetComboText(HotkeyAction.ToggleMenu)}] {ModLocalization.T("Hide/Show")}";
                 _settingsTab.SyncLanguageControls();
                 _settingsTab.RefreshDiagnostics();
                 if (_worldDirectorTab.Visible)
@@ -436,6 +474,11 @@ namespace TerrariaModMenu.Core.UI
         {
             try
             {
+                if (_activeBody == _profilesTab && !ReferenceEquals(section.Body, _profilesTab))
+                {
+                    _profilesTab.CancelCapture();
+                }
+
                 _activeSection = section;
                 if (_activeBody != null && !ReferenceEquals(_activeBody, section.Body))
                 {
@@ -494,16 +537,13 @@ namespace TerrariaModMenu.Core.UI
             _potionsTab.SyncFromConfig();
             _entitiesTab.SyncFromConfig();
             _spawnerTab.SyncFromConfig();
+            _profilesTab.RefreshSummary();
         }
 
         private void ResetAllDefaults()
         {
-            ModConfig.Instance.ResetAll();
+            ProfileStore.ApplyBuiltInByKey("vanilla", false);
             SyncAllTabsFromConfig();
-            if (ModRuntime.IsFullModeActive)
-            {
-                GameActions.EnqueueRestoreVanillaState();
-            }
             _settingsTab.RefreshDiagnostics();
         }
 
@@ -562,9 +602,14 @@ namespace TerrariaModMenu.Core.UI
         {
             try
             {
-                PollHotkeys();
+                HotkeyManager.Poll(OnHotkeyTriggered);
 
                 _uiRefreshCounter++;
+                if (Visible && _xrayTab.Visible && (_uiRefreshCounter == 2 || _uiRefreshCounter >= 4))
+                {
+                    _xrayTab.RefreshInspection(false);
+                }
+
                 if (_uiRefreshCounter < 4)
                 {
                     return;
@@ -599,6 +644,7 @@ namespace TerrariaModMenu.Core.UI
 
                 GameSnapshot snap = GameState.CaptureSnapshot();
                 _mapTab.SyncActiveWorld(snap.InWorld, snap.WorldId, snap.WorldName);
+                string menuKey = HotkeyManager.GetComboText(HotkeyAction.ToggleMenu);
                 if (snap.InWorld)
                 {
                     if (snap.NetMode == 0)
@@ -621,13 +667,13 @@ namespace TerrariaModMenu.Core.UI
                         _lblHeldInfo,
                         snap.HeldItem.Valid
                             ? $"Held: {snap.HeldItem.Name} [{snap.HeldItem.Category}] DMG:{snap.HeldItem.Damage} UT:{snap.HeldItem.UseTime} | Buffs:{snap.ActiveBuffCount}"
-                            : $"Held: (empty) | Buffs:{snap.ActiveBuffCount} | [INSERT] Hide/Show");
+                            : $"Held: (empty) | Buffs:{snap.ActiveBuffCount} | [{menuKey}] {ModLocalization.T("Hide/Show")}");
                 }
                 else
                 {
                     _pillState.SetState(ModLocalization.T("MAIN MENU"), DarkTheme.AccentAmber);
                     SetLabelIfChanged(_lblPlayerInfo, ModLocalization.T("Waiting for world load..."));
-                    SetLabelIfChanged(_lblHeldInfo, ModLocalization.T("Held: - | [INSERT] Hide/Show"));
+                    SetLabelIfChanged(_lblHeldInfo, $"Held: - | [{menuKey}] {ModLocalization.T("Hide/Show")}");
                 }
 
                 if (_fishingTab.Visible)
@@ -650,6 +696,10 @@ namespace TerrariaModMenu.Core.UI
                 {
                     _characterTab.RefreshTelemetry();
                 }
+                else if (_profilesTab.Visible)
+                {
+                    _profilesTab.RefreshSummary();
+                }
             }
             catch (Exception ex)
             {
@@ -665,34 +715,75 @@ namespace TerrariaModMenu.Core.UI
             }
         }
 
-        private void PollHotkeys()
+        private void OnHotkeyTriggered(HotkeyAction action)
         {
-            bool insertDown = (GetAsyncKeyState(VK_INSERT) & 0x8000) != 0;
-            if (insertDown && !_prevInsertDown)
+            ModConfig cfg = ModConfig.Instance;
+            switch (action)
             {
-                Visible = !Visible;
-                if (Visible)
+                case HotkeyAction.ToggleMenu:
+                    Visible = !Visible;
+                    if (Visible)
+                    {
+                        BringToFront();
+                        Activate();
+                    }
+                    break;
+                case HotkeyAction.TeleportCursor:
+                    GameActions.EnqueueTeleportToCursor();
+                    break;
+                case HotkeyAction.SpawnNpcAtCursor:
+                    GameActions.EnqueueSpawnNpc(cfg.SelectedSpawnNpcId, cfg.SelectedSpawnNpcCount, 1);
+                    break;
+                case HotkeyAction.ToggleGodMode:
+                    cfg.GodMode = !cfg.GodMode;
+                    _survivalTab.SyncFromConfig();
+                    AnnounceHotkeyToggle("God Mode", cfg.GodMode);
+                    break;
+                case HotkeyAction.ToggleNoClip:
+                    cfg.NoClip = !cfg.NoClip;
+                    _survivalTab.SyncFromConfig();
+                    AnnounceHotkeyToggle("NoClip", cfg.NoClip);
+                    break;
+                case HotkeyAction.FullHeal:
+                    GameActions.EnqueueFullHeal();
+                    break;
+                case HotkeyAction.ButcherHostiles:
+                    GameActions.EnqueueButcherHostiles(false);
+                    break;
+                case HotkeyAction.ToggleFreezeEnemies:
+                    cfg.ChaosFreezeEnemies = !cfg.ChaosFreezeEnemies;
+                    _entitiesTab.SyncFromConfig();
+                    AnnounceHotkeyToggle("Freeze Enemies", cfg.ChaosFreezeEnemies);
+                    break;
+                case HotkeyAction.ToggleXRayLock:
+                    _xrayTab.ToggleLock();
+                    break;
+                case HotkeyAction.ToggleItemVacuum:
+                    cfg.ChaosItemVacuum = !cfg.ChaosItemVacuum;
+                    _entitiesTab.SyncFromConfig();
+                    AnnounceHotkeyToggle("Item Vacuum", cfg.ChaosItemVacuum);
+                    break;
+            }
+        }
+
+        private static void AnnounceHotkeyToggle(string feature, bool enabled)
+        {
+            if (!ModRuntime.IsFullModeActive)
+            {
+                return;
+            }
+
+            GameDispatcher.Enqueue(() =>
+            {
+                if (!Main.gameMenu)
                 {
-                    BringToFront();
-                    Activate();
+                    Main.NewText(
+                        $"[ModMenu] {feature}: {(enabled ? "ON" : "OFF")}",
+                        enabled ? (byte)52 : (byte)248,
+                        enabled ? (byte)211 : (byte)113,
+                        enabled ? (byte)153 : (byte)113);
                 }
-            }
-            _prevInsertDown = insertDown;
-
-            bool f3Down = (GetAsyncKeyState(VK_F3) & 0x8000) != 0;
-            if (f3Down && !_prevF3Down && ModRuntime.IsFullModeActive && ModConfig.Instance.HotkeyTeleportCursor)
-            {
-                GameActions.EnqueueTeleportToCursor();
-            }
-            _prevF3Down = f3Down;
-
-            bool f4Down = (GetAsyncKeyState(VK_F4) & 0x8000) != 0;
-            if (f4Down && !_prevF4Down && ModRuntime.IsFullModeActive && ModConfig.Instance.HotkeySpawnNpcAtCursor)
-            {
-                ModConfig cfg = ModConfig.Instance;
-                GameActions.EnqueueSpawnNpc(cfg.SelectedSpawnNpcId, cfg.SelectedSpawnNpcCount, 1);
-            }
-            _prevF4Down = f4Down;
+            });
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -700,6 +791,8 @@ namespace TerrariaModMenu.Core.UI
             try
             {
                 ModLocalization.LanguageChanged -= OnLanguageChanged;
+                HotkeyManager.BindingsChanged -= OnHotkeysChanged;
+                HotkeyManager.IsCapturing = false;
                 _fadeInTimer?.Stop();
                 _fadeInTimer?.Dispose();
                 _fadeInTimer = null;

@@ -135,7 +135,11 @@ namespace TerrariaModMenu.Core.UI.Tabs
 
             var btnSpawnNow = DarkTheme.CreateButton("Spawn NPC", 406, 171, 120, 26, DarkTheme.AccentGreen, SpawnSelectedFromList);
 
-            _chkF4Hotkey = DarkTheme.CreateCheck("F4 -> Spawn Selected at Cursor", 12, 206, cfg.HotkeySpawnNpcAtCursor, v => cfg.HotkeySpawnNpcAtCursor = v, null, null, DarkTheme.AccentAmber);
+            _chkF4Hotkey = DarkTheme.CreateCheck("F4 -> Spawn Selected at Cursor", 12, 206, cfg.HotkeySpawnNpcAtCursor, v =>
+            {
+                cfg.HotkeySpawnNpcAtCursor = v;
+                HotkeyManager.SetEnabled(HotkeyAction.SpawnNpcAtCursor, v, true);
+            }, null, null, DarkTheme.AccentAmber);
             _chkF4Hotkey.ForeColor = DarkTheme.AccentAmber;
             _chkF4Hotkey.Font = DarkTheme.FontBold;
 
