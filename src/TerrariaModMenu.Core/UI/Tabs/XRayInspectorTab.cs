@@ -209,13 +209,12 @@ namespace TerrariaModMenu.Core.UI.Tabs
             {
                 Location = new Point(8, 6),
                 Size = new Size(538, 72),
-                BackColor = Color.FromArgb(20, 25, 36)
+                BackColor = Color.FromArgb(22, 27, 40)
             };
             _heroBanner.Paint += OnPaintHeroBanner;
 
             _lblHeroTitle = new Label
             {
-                Text = "LIVE CURSOR X-RAY INSPECTOR",
                 Location = new Point(14, 7),
                 Size = new Size(340, 18),
                 ForeColor = DarkTheme.TextPrimary,
@@ -223,6 +222,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 BackColor = Color.Transparent,
                 UseMnemonic = false
             };
+            _lblHeroTitle.Text = ModLocalization.RegisterCanonical(_lblHeroTitle, "LIVE CURSOR X-RAY INSPECTOR");
 
             _pillStatus = new StatusPill(380, 6, 148, 19);
             _pillLayer = new StatusPill(14, 28, 224, 20);
@@ -264,9 +264,9 @@ namespace TerrariaModMenu.Core.UI.Tabs
 
             var lblLegend = new Label
             {
-                Text = "Grid: 11x11 tiles\nCorners: R/B/G/Y Wire\nDots: W=You R=Mob G=Town\n      Y=Boss P=Proj C=Item",
+                Text = "11x11 • Wire: R/B/G/Y\nW=You R=Mob G=Town\nY=Boss P=Proj C=Item",
                 Location = new Point(10, 184),
-                Size = new Size(148, 52),
+                Size = new Size(150, 48),
                 ForeColor = DarkTheme.TextSecondary,
                 BackColor = Color.Transparent,
                 Font = DarkTheme.FontTiny,
@@ -295,8 +295,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             };
             boxContainer.Paint += (_, e) =>
             {
-                using var pen = new Pen(DarkTheme.BorderCard, 1);
-                e.Graphics.DrawRectangle(pen, 0, 0, boxContainer.Width - 1, boxContainer.Height - 1);
+                DarkTheme.PaintInsetBox(e.Graphics, boxContainer.ClientRectangle, DarkTheme.BgInput, DarkTheme.BorderCard);
             };
             _lblContainer = CreateInfoLabel(6, 5, 352, 38, DarkTheme.AccentAmber, DarkTheme.FontMono, "Container / TileEntity: None at inspected tile");
             boxContainer.Controls.Add(_lblContainer);
@@ -332,8 +331,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             };
             boxAi.Paint += (_, e) =>
             {
-                using var pen = new Pen(Color.FromArgb(68, 56, 108), 1);
-                e.Graphics.DrawRectangle(pen, 0, 0, boxAi.Width - 1, boxAi.Height - 1);
+                DarkTheme.PaintInsetBox(e.Graphics, boxAi.ClientRectangle, DarkTheme.BgInput, Color.FromArgb(72, 60, 114));
             };
             _lblAiLine = CreateInfoLabel(8, 4, 502, 16, DarkTheme.AccentCyan, DarkTheme.FontMono, "ai[0..3]      = [ -, -, -, - ]");
             _lblLocalAiLine = CreateInfoLabel(8, 22, 502, 16, DarkTheme.AccentPurple, DarkTheme.FontMono, "localAI[0..3] = [ -, -, -, - ]");
@@ -377,25 +375,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
 
         private void OnPaintHeroBanner(object? sender, PaintEventArgs e)
         {
-            Graphics g = e.Graphics;
-            using (var bg = new LinearGradientBrush(
-                _heroBanner.ClientRectangle,
-                Color.FromArgb(24, 32, 46),
-                Color.FromArgb(18, 22, 30),
-                LinearGradientMode.Horizontal))
-            {
-                g.FillRectangle(bg, _heroBanner.ClientRectangle);
-            }
-
-            using (var bar = new SolidBrush(_heroAccent))
-            {
-                g.FillRectangle(bar, 0, 0, 4, _heroBanner.Height);
-            }
-
-            using (var border = new Pen(Color.FromArgb(52, 62, 82), 1))
-            {
-                g.DrawRectangle(border, 0, 0, _heroBanner.Width - 1, _heroBanner.Height - 1);
-            }
+            DarkTheme.PaintHeroBanner(e.Graphics, _heroBanner.ClientRectangle, _heroAccent);
         }
 
         public void ToggleLock()

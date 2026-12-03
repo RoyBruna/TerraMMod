@@ -137,6 +137,31 @@ namespace TerrariaModMenu.Core.Core
             return english;
         }
 
+        public static string TranslateFor(string english, string shortLangCode)
+        {
+            if (string.IsNullOrEmpty(english))
+            {
+                return string.Empty;
+            }
+
+            Dictionary<string, string>? dict = GetDictionary(shortLangCode);
+            if (dict != null && dict.TryGetValue(english, out string? translated) && !string.IsNullOrEmpty(translated))
+            {
+                return translated;
+            }
+
+            return english;
+        }
+
+        public static string? GetCanonical(object key)
+        {
+            if (key != null && CanonicalTexts.TryGetValue(key, out string? canonical))
+            {
+                return canonical;
+            }
+            return null;
+        }
+
         public static string RegisterCanonical(object key, string english)
         {
             if (key == null || string.IsNullOrEmpty(english))
@@ -819,6 +844,10 @@ namespace TerrariaModMenu.Core.Core
             ["25x AFK Fishing"] = "25x Pesca AFK",
             ["Summoner Legion"] = "Legión Invocador",
             ["+50 Minions + Whips"] = "+50 Súbditos + Látigos",
+            ["Custom JSON Profiles"] = "Perfiles JSON Personalizados",
+            ["Save, load, share & auto-load"] = "Guardar, cargar, compartir e inicio",
+            ["PROFILES & GLOBAL KEYBINDS"] = "PERFILES Y ATAJOS GLOBALES",
+            ["LIVE CURSOR X-RAY INSPECTOR"] = "INSPECTOR RAYOS-X EN VIVO",
             ["Custom JSON Profiles (Save, Load & Share)"] = "Perfiles JSON Personalizados (Guardar, Cargar y Compartir)",
             ["Saved automatically to profiles.json"] = "Guardado automático en profiles.json",
             ["Name:"] = "Nombre:",
@@ -859,7 +888,12 @@ namespace TerrariaModMenu.Core.Core
             ["TP to Entity"] = "TP a Entidad",
             ["Heal NPC / Pull Item"] = "Curar NPC / Atraer Ítem",
             ["Kill / Remove Entity"] = "Eliminar Entidad",
-            ["Join a world to inspect tiles, wires, chests & entities live"] = "Entra a un mundo para inspeccionar bloques, cables, cofres y entidades"
+            ["Join a world to inspect tiles, wires, chests & entities live"] = "Entra a un mundo para inspeccionar bloques, cables, cofres y entidades",
+            ["Search any option, toggle, button or section... (e.g. God Mode, Reforge, Shimmer)"] = "Buscar cualquier opción, truco, botón o sección... (ej: Dios, Reforja, Fulgor)",
+            ["No matching options found"] = "No se encontraron opciones",
+            ["matches"] = "resultados",
+            ["Enter to jump  •  Esc to close"] = "Enter para ir  •  Esc para cerrar",
+            ["Try searching"] = "Prueba buscando"
         };
 
         private static readonly Dictionary<string, string> Portuguese = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -928,7 +962,12 @@ namespace TerrariaModMenu.Core.Core
             ["X-Ray Inspector"] = "Inspetor Raio-X",
             ["Profiles & Keys"] = "Perfis e Teclas",
             ["Show / Hide"] = "Mostrar / Ocultar",
-            ["Hide/Show"] = "Ocultar/Mostrar"
+            ["Hide/Show"] = "Ocultar/Mostrar",
+            ["Search any option, toggle, button or section... (e.g. God Mode, Reforge, Shimmer)"] = "Pesquisar qualquer opção, botão ou seção... (ex: Deus, Reforja, Shimmer)",
+            ["No matching options found"] = "Nenhuma opção encontrada",
+            ["matches"] = "resultados",
+            ["Enter to jump  •  Esc to close"] = "Enter para ir  •  Esc para fechar",
+            ["Try searching"] = "Tente pesquisar"
         };
 
         private static readonly Dictionary<string, string> French = new Dictionary<string, string>(StringComparer.Ordinal)

@@ -69,7 +69,7 @@ namespace TerrariaModMenu.Core.UI
                 ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.Selectable,
                 true);
-            Height = 27;
+            Height = 25;
             Cursor = Cursors.Hand;
             TabStop = false;
         }
@@ -96,36 +96,59 @@ namespace TerrariaModMenu.Core.UI
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
+            using (var clearBrush = new SolidBrush(DarkTheme.BgSidebar))
+            {
+                g.FillRectangle(clearBrush, ClientRectangle);
+            }
+
+            var pillRect = new RectangleF(7f, 1.5f, Math.Max(10f, Width - 14f), Math.Max(10f, Height - 3f));
 
             if (_selected)
             {
                 Color tintLeft = Color.FromArgb(
                     Math.Min(255, 22 + Section.Accent.R / 5),
-                    Math.Min(255, 26 + Section.Accent.G / 5),
-                    Math.Min(255, 36 + Section.Accent.B / 5));
-                using var grad = new LinearGradientBrush(
-                    ClientRectangle,
+                    Math.Min(255, 27 + Section.Accent.G / 5),
+                    Math.Min(255, 38 + Section.Accent.B / 5));
+                using GraphicsPath path = DarkTheme.CreateRoundedRect(pillRect, 7.5f);
+                using (var grad = new LinearGradientBrush(
+                    pillRect,
                     tintLeft,
                     DarkTheme.BgSelected,
-                    LinearGradientMode.Horizontal);
-                g.FillRectangle(grad, ClientRectangle);
+                    LinearGradientMode.Horizontal))
+                {
+                    g.FillPath(grad, path);
+                }
 
-                using var barBrush = new SolidBrush(Section.Accent);
-                g.FillRectangle(barBrush, 0, 2, 3, Height - 4);
+                using (var border = new Pen(Color.FromArgb(110, Section.Accent), 1f))
+                {
+                    g.DrawPath(border, path);
+                }
+
+                DarkTheme.FillRoundedRect(g, new RectangleF(10.5f, 5f, 3f, Height - 10f), 1.5f, Section.Accent);
             }
             else
             {
-                using var bgBrush = new SolidBrush(_hovered ? DarkTheme.BgHover : DarkTheme.BgSidebar);
-                g.FillRectangle(bgBrush, ClientRectangle);
+                if (_hovered)
+                {
+                    DarkTheme.FillRoundedRect(g, pillRect, 7.5f, DarkTheme.BgHover);
+                    DarkTheme.DrawRoundedRect(g, pillRect, 7.5f, Color.FromArgb(42, 52, 72), 1f);
+                }
 
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using var dotBrush = new SolidBrush(Color.FromArgb(_hovered ? 225 : 135, Section.Accent));
-                g.FillEllipse(dotBrush, 10, (Height - 6) / 2, 6, 6);
-                g.SmoothingMode = SmoothingMode.Default;
+                float dotY = (Height - 6f) * 0.5f;
+                if (_hovered)
+                {
+                    using var halo = new SolidBrush(Color.FromArgb(50, Section.Accent));
+                    g.FillEllipse(halo, 13f, dotY - 2f, 10f, 10f);
+                }
+                using var dotBrush = new SolidBrush(Color.FromArgb(_hovered ? 235 : 145, Section.Accent));
+                g.FillEllipse(dotBrush, 15f, dotY, 6f, 6f);
             }
 
-            int textLeft = _selected ? 14 : 22;
-            int rightReserve = Section.Locked ? 44 : 8;
+            int textLeft = _selected ? 20 : 27;
+            int rightReserve = Section.Locked ? 48 : 12;
             var textRect = new Rectangle(textLeft, 0, Math.Max(10, Width - textLeft - rightReserve), Height);
 
             Color fg = _selected
@@ -142,14 +165,14 @@ namespace TerrariaModMenu.Core.UI
 
             if (Section.Locked)
             {
-                var badgeRect = new Rectangle(Width - 42, (Height - 16) / 2, 34, 16);
-                using var badgeBg = new SolidBrush(Color.FromArgb(30, 56, 72));
-                g.FillRectangle(badgeBg, badgeRect);
+                var badgeRect = new RectangleF(Width - 46f, (Height - 16f) * 0.5f, 34f, 16f);
+                DarkTheme.FillRoundedRect(g, badgeRect, 8f, Color.FromArgb(26, 52, 68));
+                DarkTheme.DrawRoundedRect(g, badgeRect, 8f, Color.FromArgb(95, DarkTheme.AccentCyan), 1f);
                 TextRenderer.DrawText(
                     g,
                     "SAFE",
                     DarkTheme.FontTiny,
-                    badgeRect,
+                    Rectangle.Round(badgeRect),
                     DarkTheme.AccentCyan,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPrefix);
             }
@@ -161,36 +184,41 @@ namespace TerrariaModMenu.Core.UI
         private readonly Panel _scrollHost;
         private readonly Label _lblHotkeys;
         private readonly List<SidebarNavItem> _items = new List<SidebarNavItem>();
+        private readonly List<SidebarSection> _sections = new List<SidebarSection>();
         private readonly Dictionary<string, SidebarNavItem> _byKey = new Dictionary<string, SidebarNavItem>(StringComparer.OrdinalIgnoreCase);
         private string _lastCategory = string.Empty;
-        private int _nextY = 6;
+        private int _nextY = 4;
 
         public event Action<SidebarSection>? SectionSelected;
+        public IReadOnlyList<SidebarSection> Sections => _sections;
 
         public SidebarNav()
         {
             Dock = DockStyle.Left;
-            Width = 172;
+            Width = 186;
             BackColor = DarkTheme.BgSidebar;
             Padding = new Padding(0, 0, 1, 0);
 
             var footer = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 56,
-                BackColor = Color.FromArgb(10, 12, 17),
-                Padding = new Padding(10, 6, 8, 6)
+                Height = 58,
+                BackColor = DarkTheme.BgSidebar,
+                Padding = new Padding(12, 8, 12, 8)
             };
             footer.Paint += (_, e) =>
             {
-                using var pen = new Pen(DarkTheme.Border, 1);
-                e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0);
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                var box = new RectangleF(7f, 4f, Math.Max(10f, footer.Width - 15f), Math.Max(10f, footer.Height - 10f));
+                DarkTheme.FillRoundedRect(e.Graphics, box, 8f, Color.FromArgb(16, 20, 29));
+                DarkTheme.DrawRoundedRect(e.Graphics, box, 8f, Color.FromArgb(36, 44, 62), 1f);
             };
 
             _lblHotkeys = new Label
             {
                 Dock = DockStyle.Fill,
                 ForeColor = DarkTheme.TextMuted,
+                BackColor = Color.Transparent,
                 Font = DarkTheme.FontTiny,
                 UseMnemonic = false
             };
@@ -201,11 +229,8 @@ namespace TerrariaModMenu.Core.UI
             {
                 Dock = DockStyle.Fill,
                 BackColor = DarkTheme.BgSidebar,
-                AutoScroll = true
+                AutoScroll = false
             };
-            _scrollHost.HorizontalScroll.Maximum = 0;
-            _scrollHost.HorizontalScroll.Enabled = false;
-            _scrollHost.HorizontalScroll.Visible = false;
             _scrollHost.SizeChanged += (_, _) => SyncItemWidths();
 
             Controls.Add(_scrollHost);
@@ -234,14 +259,14 @@ namespace TerrariaModMenu.Core.UI
             {
                 if (_items.Count > 0)
                 {
-                    _nextY += 4;
+                    _nextY += 5;
                 }
 
                 string catUpper = section.Category.ToUpperInvariant();
                 var lblCat = new Label
                 {
-                    Location = new Point(10, _nextY),
-                    Size = new Size(Width - 24, 15),
+                    Location = new Point(14, _nextY),
+                    Size = new Size(156, 14),
                     ForeColor = DarkTheme.TextMuted,
                     BackColor = Color.Transparent,
                     Font = DarkTheme.FontCategory,
@@ -250,7 +275,7 @@ namespace TerrariaModMenu.Core.UI
                 };
                 lblCat.Text = ModLocalization.RegisterCanonical(lblCat, catUpper);
                 _scrollHost.Controls.Add(lblCat);
-                _nextY += 16;
+                _nextY += 15;
                 _lastCategory = section.Category;
             }
 
@@ -263,6 +288,7 @@ namespace TerrariaModMenu.Core.UI
 
             _scrollHost.Controls.Add(item);
             _items.Add(item);
+            _sections.Add(section);
             _byKey[section.Key] = item;
             _nextY += item.Height + 1;
             SyncItemWidths();

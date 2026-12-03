@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -16,15 +17,18 @@ namespace TerrariaModMenu.Core.UI
         private readonly StatusPill _pillLang;
         private readonly StatusPill _pillHooks;
         private readonly StatusPill _pillState;
+        private readonly DarkSearchBox _searchBox;
+        private readonly SearchResultsOverlay _searchOverlay;
+        private readonly ControlPulseHighlighter _highlighter;
+        private readonly List<SearchIndexEntry> _searchIndex;
         private readonly Label _lblPlayerInfo;
         private readonly Label _lblHeldInfo;
 
         private readonly SidebarNav _sidebar;
         private readonly Panel _sectionHeader;
-        private readonly Panel _sectionAccentBar;
         private readonly Label _lblSectionTitle;
         private readonly Label _lblSectionSubtitle;
-        private readonly Label _lblSectionCategory;
+        private readonly StatusPill _pillSectionCategory;
         private readonly Panel _contentContainer;
 
         private readonly SurvivalTab _survivalTab;
@@ -44,6 +48,7 @@ namespace TerrariaModMenu.Core.UI
 
         private SidebarSection? _activeSection;
         private Control? _activeBody;
+        private Color _activeSectionAccent = DarkTheme.AccentCyan;
         private int _uiRefreshCounter;
         private int _langPollCounter;
 
@@ -54,7 +59,7 @@ namespace TerrariaModMenu.Core.UI
             bool safeMode = ModRuntime.CurrentMode == LaunchMode.Safe;
 
             Text = safeMode ? "TerraMMod [x86 - Safe Mode]" : "TerraMMod [x86 - Full Mode]";
-            ClientSize = new Size(752, 608);
+            ClientSize = new Size(774, 650);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.Manual;
@@ -69,19 +74,21 @@ namespace TerrariaModMenu.Core.UI
                 Icon = appIcon;
             }
 
+            _highlighter = new ControlPulseHighlighter();
+
             var header = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 88,
-                BackColor = DarkTheme.BgPanel,
+                Height = 116,
+                BackColor = Color.FromArgb(18, 23, 35),
                 Padding = new Padding(12, 8, 12, 6)
             };
             header.Paint += (_, e) =>
             {
                 using (var grad = new LinearGradientBrush(
                     header.ClientRectangle,
-                    Color.FromArgb(26, 32, 46),
-                    Color.FromArgb(16, 19, 27),
+                    Color.FromArgb(23, 30, 45),
+                    Color.FromArgb(15, 19, 29),
                     LinearGradientMode.Horizontal))
                 {
                     e.Graphics.FillRectangle(grad, header.ClientRectangle);
@@ -90,14 +97,20 @@ namespace TerrariaModMenu.Core.UI
                 using var pen = new Pen(DarkTheme.Border, 1);
                 e.Graphics.DrawLine(pen, 0, header.Height - 1, header.Width, header.Height - 1);
             };
+            header.MouseDown += (_, _) => HideSearchOverlay();
 
             var picEmblem = new PictureBox
             {
-                Location = new Point(10, 6),
-                Size = new Size(36, 36),
+                Location = new Point(12, 6),
+                Size = new Size(34, 34),
                 SizeMode = PictureBoxSizeMode.Zoom,
                 BackColor = Color.Transparent,
                 Image = SplashForm.LoadEmbeddedLogo()
+            };
+            picEmblem.Paint += (_, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                DarkTheme.DrawRoundedRect(e.Graphics, new RectangleF(0.5f, 0.5f, picEmblem.Width - 1.5f, picEmblem.Height - 1.5f), 8f, Color.FromArgb(65, 80, 110), 1f);
             };
 
             var lblTitle = new Label
@@ -108,33 +121,33 @@ namespace TerrariaModMenu.Core.UI
                 BackColor = Color.Transparent,
                 AutoSize = true,
                 UseMnemonic = false,
-                Location = new Point(52, 6)
+                Location = new Point(52, 5)
             };
 
             var lblCredit = new Label
             {
                 Text = safeMode ? "by RoyBruna  •  SAFE MODE" : "by RoyBruna  •  FULL MODE",
-                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                ForeColor = safeMode ? DarkTheme.AccentCyan : Color.FromArgb(220, 58, 58),
+                Font = new Font("Segoe UI", 8.2f, FontStyle.Bold),
+                ForeColor = safeMode ? DarkTheme.AccentCyan : Color.FromArgb(232, 74, 74),
                 BackColor = Color.Transparent,
                 AutoSize = false,
-                Size = new Size(250, 17),
+                Size = new Size(250, 16),
                 UseMnemonic = false,
-                Location = new Point(53, 27)
+                Location = new Point(53, 25)
             };
 
-            _pillLang = new StatusPill(358, 10, 114, 21, true);
+            _pillLang = new StatusPill(374, 10, 120, 22, true);
             _pillLang.SetState($"LANG: {ModLocalization.ActiveBadgeText}", DarkTheme.AccentPurple);
             _pillLang.Click += (_, _) => ModLocalization.CycleQuickLanguage();
             var headerTip = new ToolTip();
             headerTip.SetToolTip(_pillLang, "Click to switch language (Auto / ES / EN / PT)");
 
-            _pillHooks = new StatusPill(478, 10, 120, 21);
+            _pillHooks = new StatusPill(500, 10, 122, 22);
             _pillHooks.SetState(
                 safeMode ? "SAFE: 0 HOOKS" : $"HOOKS: {HarmonyManager.Installed.Count} OK",
                 safeMode ? DarkTheme.AccentCyan : (HarmonyManager.Failed.Count == 0 ? DarkTheme.AccentCyan : DarkTheme.AccentAmber));
 
-            _pillState = new StatusPill(604, 10, 136, 21);
+            _pillState = new StatusPill(628, 10, 134, 22);
             _pillState.SetState(ModLocalization.T("MAIN MENU"), DarkTheme.AccentAmber);
 
             _lblPlayerInfo = new Label
@@ -145,25 +158,34 @@ namespace TerrariaModMenu.Core.UI
                 BackColor = Color.Transparent,
                 AutoSize = false,
                 UseMnemonic = false,
-                Size = new Size(728, 18),
-                Location = new Point(12, 48)
+                Size = new Size(748, 16),
+                Location = new Point(14, 44)
             };
 
             _lblHeldInfo = new Label
             {
-                Text = ModLocalization.T("Held: - | [INSERT] Hide/Show"),
+                Text = $"Held: - | [{HotkeyManager.GetComboText(HotkeyAction.ToggleMenu)}] {ModLocalization.T("Hide/Show")}",
                 Font = DarkTheme.FontMono,
                 ForeColor = DarkTheme.TextSecondary,
                 BackColor = Color.Transparent,
                 AutoSize = false,
                 UseMnemonic = false,
-                Size = new Size(728, 18),
-                Location = new Point(12, 66)
+                Size = new Size(748, 16),
+                Location = new Point(14, 60)
             };
+
+            _searchBox = new DarkSearchBox(
+                12, 81, 750, 28,
+                "Search any option, toggle, button or section... (e.g. God Mode, Reforge, Shimmer)");
+            _searchBox.QueryChanged += OnSearchQueryChanged;
+            _searchBox.MoveSelection += delta => _searchOverlay?.MoveSelection(delta);
+            _searchBox.SubmitSelection += () => _searchOverlay?.ActivateSelected();
+            _searchBox.EscapePressed += ClearAndHideSearch;
 
             header.Controls.AddRange(new Control[]
             {
-                picEmblem, lblTitle, lblCredit, _pillLang, _pillHooks, _pillState, _lblPlayerInfo, _lblHeldInfo
+                picEmblem, lblTitle, lblCredit, _pillLang, _pillHooks, _pillState,
+                _searchBox, _lblPlayerInfo, _lblHeldInfo
             });
             lblCredit.BringToFront();
 
@@ -179,36 +201,33 @@ namespace TerrariaModMenu.Core.UI
             _sectionHeader = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 42,
-                BackColor = Color.FromArgb(20, 24, 33)
+                Height = 46,
+                BackColor = Color.FromArgb(18, 22, 32)
             };
             _sectionHeader.Paint += (_, e) =>
             {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using (var grad = new LinearGradientBrush(
                     _sectionHeader.ClientRectangle,
-                    Color.FromArgb(24, 29, 40),
-                    Color.FromArgb(18, 21, 29),
+                    Color.FromArgb(22, 28, 40),
+                    Color.FromArgb(16, 20, 29),
                     LinearGradientMode.Horizontal))
                 {
                     e.Graphics.FillRectangle(grad, _sectionHeader.ClientRectangle);
                 }
 
+                DarkTheme.FillRoundedRect(e.Graphics, new RectangleF(13f, 10f, 3.6f, 25f), 1.8f, _activeSectionAccent);
+
                 using var pen = new Pen(DarkTheme.Border, 1);
                 e.Graphics.DrawLine(pen, 0, _sectionHeader.Height - 1, _sectionHeader.Width, _sectionHeader.Height - 1);
             };
-
-            _sectionAccentBar = new Panel
-            {
-                Location = new Point(12, 9),
-                Size = new Size(4, 24),
-                BackColor = DarkTheme.AccentCyan
-            };
+            _sectionHeader.MouseDown += (_, _) => HideSearchOverlay();
 
             _lblSectionTitle = new Label
             {
                 Text = "Survival",
-                Location = new Point(24, 5),
-                Size = new Size(410, 18),
+                Location = new Point(25, 6),
+                Size = new Size(420, 18),
                 ForeColor = DarkTheme.TextPrimary,
                 BackColor = Color.Transparent,
                 Font = DarkTheme.FontBold,
@@ -218,29 +237,20 @@ namespace TerrariaModMenu.Core.UI
             _lblSectionSubtitle = new Label
             {
                 Text = "God mode, flight, NoClip and player stat multipliers",
-                Location = new Point(24, 22),
-                Size = new Size(450, 17),
+                Location = new Point(25, 24),
+                Size = new Size(432, 16),
                 ForeColor = DarkTheme.TextSecondary,
                 BackColor = Color.Transparent,
                 Font = DarkTheme.FontTiny,
                 UseMnemonic = false
             };
 
-            _lblSectionCategory = new Label
-            {
-                Text = "PLAYER",
-                Location = new Point(468, 12),
-                Size = new Size(100, 18),
-                TextAlign = ContentAlignment.MiddleRight,
-                ForeColor = DarkTheme.TextMuted,
-                BackColor = Color.Transparent,
-                Font = DarkTheme.FontCategory,
-                UseMnemonic = false
-            };
+            _pillSectionCategory = new StatusPill(466, 12, 108, 21);
+            _pillSectionCategory.SetState("PLAYER", DarkTheme.AccentGreen);
 
             _sectionHeader.Controls.AddRange(new Control[]
             {
-                _sectionAccentBar, _lblSectionTitle, _lblSectionSubtitle, _lblSectionCategory
+                _lblSectionTitle, _lblSectionSubtitle, _pillSectionCategory
             });
 
             _contentContainer = new Panel
@@ -352,9 +362,17 @@ namespace TerrariaModMenu.Core.UI
                 "Window controls, language, recovery and active Harmony hooks",
                 DarkTheme.AccentBlue, _settingsTab, () => _settingsTab.RefreshDiagnostics(), false));
 
+            _searchIndex = GlobalOptionIndexer.BuildIndex(_sidebar.Sections);
+            _searchOverlay = new SearchResultsOverlay();
+            _searchOverlay.EntryActivated += NavigateToSearchEntry;
+
             Controls.Add(rightShell);
             Controls.Add(_sidebar);
             Controls.Add(header);
+
+            Move += (_, _) => HideSearchOverlay();
+            VisibleChanged += (_, _) => { if (!Visible) HideSearchOverlay(); };
+            Deactivate += (_, _) => HideSearchOverlay();
 
             if (!safeMode && ProfileStore.TryApplyAutoLoadOnStartup(out _))
             {
@@ -388,6 +406,93 @@ namespace TerrariaModMenu.Core.UI
                 }
             };
             _fadeInTimer.Start();
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            DarkTheme.ApplyNativeWindowChrome(this);
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.K) || keyData == (Keys.Control | Keys.F))
+            {
+                if (!HotkeyManager.IsCapturing)
+                {
+                    _searchBox.FocusInput();
+                    return true;
+                }
+            }
+
+            if (keyData == Keys.Escape && _searchOverlay.Visible)
+            {
+                ClearAndHideSearch();
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void OnSearchQueryChanged(string query)
+        {
+            string trimmed = (query ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(trimmed))
+            {
+                _searchOverlay.HideOverlay();
+                return;
+            }
+
+            List<SearchIndexEntry> hits = GlobalOptionIndexer.Search(_searchIndex, trimmed, 8);
+            Point screenPos = _searchBox.PointToScreen(new Point(0, _searchBox.Height + 4));
+            _searchOverlay.ShowResults(this, trimmed, hits, screenPos, _searchBox.Width);
+        }
+
+        private void HideSearchOverlay()
+        {
+            _searchOverlay.HideOverlay();
+        }
+
+        private void ClearAndHideSearch()
+        {
+            _searchOverlay.HideOverlay();
+            _searchBox.ClearQuery();
+        }
+
+        private void NavigateToSearchEntry(SearchIndexEntry entry)
+        {
+            try
+            {
+                ClearAndHideSearch();
+                _sidebar.SelectSection(entry.Section.Key);
+
+                Control? target = entry.TargetControl;
+                if (target == null || ReferenceEquals(target, entry.Section.Body))
+                {
+                    return;
+                }
+
+                if (entry.Section.Body is ScrollableControl sc && sc.AutoScroll)
+                {
+                    sc.AutoScrollPosition = Point.Empty;
+                    int relY = 0;
+                    Control? cur = target;
+                    while (cur != null && !ReferenceEquals(cur, sc))
+                    {
+                        relY += cur.Top;
+                        cur = cur.Parent;
+                    }
+
+                    int desiredTop = Math.Max(0, relY - sc.ClientSize.Height / 3);
+                    sc.AutoScrollPosition = new Point(0, desiredTop);
+                }
+
+                _highlighter.Pulse(target, entry.Section.Accent);
+            }
+            catch (Exception ex)
+            {
+                ModLogger.Error("MainForm.NavigateToSearchEntry", ex);
+            }
         }
 
         private void OnLanguageChanged()
@@ -442,11 +547,12 @@ namespace TerrariaModMenu.Core.UI
                 {
                     _lblSectionTitle.Text = ModLocalization.T(_activeSection.Title);
                     _lblSectionSubtitle.Text = ModLocalization.T(_activeSection.Subtitle);
-                    _lblSectionCategory.Text = ModLocalization.T(_activeSection.Category.ToUpperInvariant());
+                    _pillSectionCategory.SetState(ModLocalization.T(_activeSection.Category.ToUpperInvariant()), _activeSection.Accent);
                 }
 
                 ModLocalization.ApplyToTree(this);
                 _sidebar.RefreshHotkeyLegend();
+                _searchBox.RefreshLocalization();
                 _pillState.SetState(ModLocalization.T("MAIN MENU"), DarkTheme.AccentAmber);
                 _lblHeldInfo.Text = $"Held: - | [{HotkeyManager.GetComboText(HotkeyAction.ToggleMenu)}] {ModLocalization.T("Hide/Show")}";
                 _settingsTab.SyncLanguageControls();
@@ -474,6 +580,7 @@ namespace TerrariaModMenu.Core.UI
         {
             try
             {
+                HideSearchOverlay();
                 if (_activeBody == _profilesTab && !ReferenceEquals(section.Body, _profilesTab))
                 {
                     _profilesTab.CancelCapture();
@@ -489,11 +596,11 @@ namespace TerrariaModMenu.Core.UI
                 _activeBody.Visible = true;
                 _activeBody.BringToFront();
 
-                _sectionAccentBar.BackColor = section.Accent;
+                _activeSectionAccent = section.Accent;
+                _sectionHeader.Invalidate();
                 _lblSectionTitle.Text = ModLocalization.T(section.Title);
                 _lblSectionSubtitle.Text = ModLocalization.T(section.Subtitle);
-                _lblSectionCategory.Text = ModLocalization.T(section.Category.ToUpperInvariant());
-                _lblSectionCategory.ForeColor = section.Accent;
+                _pillSectionCategory.SetState(ModLocalization.T(section.Category.ToUpperInvariant()), section.Accent);
 
                 section.OnSelected?.Invoke();
             }
@@ -793,6 +900,9 @@ namespace TerrariaModMenu.Core.UI
                 ModLocalization.LanguageChanged -= OnLanguageChanged;
                 HotkeyManager.BindingsChanged -= OnHotkeysChanged;
                 HotkeyManager.IsCapturing = false;
+                _highlighter.Dispose();
+                _searchOverlay.HideOverlay();
+                _searchOverlay.Dispose();
                 _fadeInTimer?.Stop();
                 _fadeInTimer?.Dispose();
                 _fadeInTimer = null;

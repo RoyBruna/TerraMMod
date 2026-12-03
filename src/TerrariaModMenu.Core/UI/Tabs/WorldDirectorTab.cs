@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using Terraria.ID;
 using TerrariaModMenu.Core.Core;
@@ -71,7 +70,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
             {
                 Location = new Point(8, 6),
                 Size = new Size(538, 72),
-                BackColor = Color.FromArgb(20, 25, 36)
+                BackColor = Color.FromArgb(22, 27, 40)
             };
             _heroBanner.Paint += OnPaintHeroBanner;
 
@@ -329,25 +328,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
 
         private void OnPaintHeroBanner(object? sender, PaintEventArgs e)
         {
-            Graphics g = e.Graphics;
-            using (var bg = new LinearGradientBrush(
-                _heroBanner.ClientRectangle,
-                Color.FromArgb(26, 33, 48),
-                Color.FromArgb(18, 22, 30),
-                LinearGradientMode.Horizontal))
-            {
-                g.FillRectangle(bg, _heroBanner.ClientRectangle);
-            }
-
-            using (var bar = new SolidBrush(_heroAccent))
-            {
-                g.FillRectangle(bar, 0, 0, 4, _heroBanner.Height);
-            }
-
-            using (var border = new Pen(Color.FromArgb(52, 62, 82), 1))
-            {
-                g.DrawRectangle(border, 0, 0, _heroBanner.Width - 1, _heroBanner.Height - 1);
-            }
+            DarkTheme.PaintHeroBanner(e.Graphics, _heroBanner.ClientRectangle, _heroAccent);
         }
 
         private void RunWorldPurify(bool includeHallow)

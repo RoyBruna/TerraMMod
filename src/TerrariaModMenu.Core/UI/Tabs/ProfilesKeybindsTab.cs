@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using TerrariaModMenu.Core.Core;
 
@@ -61,13 +60,12 @@ namespace TerrariaModMenu.Core.UI.Tabs
             {
                 Location = new Point(8, 6),
                 Size = new Size(538, 70),
-                BackColor = Color.FromArgb(20, 25, 36)
+                BackColor = Color.FromArgb(22, 27, 40)
             };
             _heroBanner.Paint += OnPaintHeroBanner;
 
             _lblHeroTitle = new Label
             {
-                Text = "PROFILES & GLOBAL KEYBINDS",
                 Location = new Point(14, 7),
                 Size = new Size(340, 18),
                 ForeColor = DarkTheme.TextPrimary,
@@ -75,6 +73,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
                 BackColor = Color.Transparent,
                 UseMnemonic = false
             };
+            _lblHeroTitle.Text = ModLocalization.RegisterCanonical(_lblHeroTitle, "PROFILES & GLOBAL KEYBINDS");
 
             _pillActiveProfile = new StatusPill(14, 28, 174, 20);
             _pillOverrides = new StatusPill(194, 28, 152, 20);
@@ -130,12 +129,12 @@ namespace TerrariaModMenu.Core.UI.Tabs
             }
             Controls.Add(cardPresets);
 
-            var cardCustom = new StyledCard("Custom JSON Profiles (Save, Load & Share)", "Saved automatically to profiles.json", DarkTheme.AccentCyan, 8, 210, 538, 232, 26);
+            var cardCustom = new StyledCard("Custom JSON Profiles", "Save, load, share & auto-load", DarkTheme.AccentCyan, 8, 210, 538, 232, 26);
 
-            var lblName = DarkTheme.CreateLabel("Name:", 10, 35, 42, 18, DarkTheme.TextSecondary, DarkTheme.FontTiny);
-            _txtName = DarkTheme.CreateTextBox(52, 32, 160);
-            var lblNote = DarkTheme.CreateLabel("Note:", 218, 35, 36, 18, DarkTheme.TextSecondary, DarkTheme.FontTiny);
-            _txtNote = DarkTheme.CreateTextBox(254, 32, 158);
+            var lblName = DarkTheme.CreateLabel("Name:", 10, 35, 52, 18, DarkTheme.TextSecondary, DarkTheme.FontTiny);
+            _txtName = DarkTheme.CreateTextBox(64, 32, 148);
+            var lblNote = DarkTheme.CreateLabel("Note:", 218, 35, 38, 18, DarkTheme.TextSecondary, DarkTheme.FontTiny);
+            _txtNote = DarkTheme.CreateTextBox(256, 32, 156);
             var btnSave = DarkTheme.CreateButton("Save Current", 418, 31, 110, 24, DarkTheme.AccentGreen, SaveCurrentProfile);
             btnSave.Font = DarkTheme.FontTiny;
             btnSave.Enabled = !_safeMode;
@@ -283,25 +282,7 @@ namespace TerrariaModMenu.Core.UI.Tabs
 
         private void OnPaintHeroBanner(object? sender, PaintEventArgs e)
         {
-            Graphics g = e.Graphics;
-            using (var bg = new LinearGradientBrush(
-                _heroBanner.ClientRectangle,
-                Color.FromArgb(26, 32, 48),
-                Color.FromArgb(18, 22, 30),
-                LinearGradientMode.Horizontal))
-            {
-                g.FillRectangle(bg, _heroBanner.ClientRectangle);
-            }
-
-            using (var bar = new SolidBrush(DarkTheme.AccentPurple))
-            {
-                g.FillRectangle(bar, 0, 0, 4, _heroBanner.Height);
-            }
-
-            using (var border = new Pen(Color.FromArgb(52, 62, 82), 1))
-            {
-                g.DrawRectangle(border, 0, 0, _heroBanner.Width - 1, _heroBanner.Height - 1);
-            }
+            DarkTheme.PaintHeroBanner(e.Graphics, _heroBanner.ClientRectangle, DarkTheme.AccentPurple);
         }
 
         private static Color GetCategoryColor(string cat)
