@@ -246,6 +246,39 @@ namespace TerrariaModMenu.Core.UI.Tabs
 
     internal sealed class MapTab : Panel
     {
+        private const int WM_MOUSEWHEEL = 0x020A;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativePoint
+        {
+            public int X;
+            public int Y;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr WindowFromPoint(NativePoint pt);
+
+        private sealed class MapWheelMessageFilter : IMessageFilter
+        {
+            private readonly MapTab _owner;
+
+            public MapWheelMessageFilter(MapTab owner)
+            {
+                _owner = owner;
+            }
+
+            public bool PreFilterMessage(ref Message m)
+            {
+                if (m.Msg != WM_MOUSEWHEEL)
+                {
+                    return false;
+                }
+
+                return _owner.HandleGlobalWheelMessage(m.WParam);
+            }
+        }
+
+        private readonly MapWheelMessageFilter _wheelFilter;
         private readonly MapCanvas _canvas;
         private readonly Label _lblCoords;
         private readonly Label _lblPinStatus;
@@ -296,14 +329,9 @@ namespace TerrariaModMenu.Core.UI.Tabs
             _canvas.MouseMove += OnCanvasMouseMove;
             _canvas.MouseUp += OnCanvasMouseUp;
             _canvas.MouseDoubleClick += OnCanvasDoubleClick;
-            _canvas.MouseWheel += OnCanvasMouseWheel;
-            _canvas.MouseEnter += (_, _) =>
-            {
-                if (Form.ActiveForm == FindForm())
-                {
-                    _canvas.Focus();
-                }
-            };
+
+            _wheelFilter = new MapWheelMessageFilter(this);
+            Application.AddMessageFilter(_wheelFilter);
 
             _lblCoords = new Label
             {
@@ -878,19 +906,103 @@ namespace TerrariaModMenu.Core.UI.Tabs
             }
         }
 
-        private void OnCanvasMouseWheel(object? sender, MouseEventArgs e)
+        protected override void OnMouseWheel(MouseEventArgs e)
         {
-            if (_canvas.TryCanvasToTile(e.X, e.Y, out int tx, out int ty))
+            Point screenPt = Cursor.Position;
+            IntPtr hoveredHwnd = WindowFromPoint(new NativePoint { X = screenPt.X, Y = screenPt.Y });
+            if (_canvas.IsHandleCreated && hoveredHwnd == _canvas.Handle)
+            {
+                if (e is HandledMouseEventArgs hme)
+                {
+                    hme.Handled = true;
+                }
+                return;
+            }
+
+            base.OnMouseWheel(e);
+        }
+
+        private bool HandleGlobalWheelMessage(IntPtr wParam)
+        {
+            if (IsDisposed || !Visible || !IsHandleCreated || !_canvas.IsHandleCreated)
+            {
+                return false;
+            }
+
+            Point screenPt = Cursor.Position;
+            IntPtr hoveredHwnd = WindowFromPoint(new NativePoint { X = screenPt.X, Y = screenPt.Y });
+            if (hoveredHwnd == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            int delta = (short)((wParam.ToInt64() >> 16) & 0xFFFF);
+            if (delta == 0)
+            {
+                return false;
+            }
+
+            if (hoveredHwnd == _canvas.Handle)
+            {
+                Point canvasPt = _canvas.PointToClient(screenPt);
+                HandleCanvasZoomWheel(canvasPt.X, canvasPt.Y, delta);
+                return true;
+            }
+
+            Control? hoveredCtrl = Control.FromHandle(hoveredHwnd);
+            if (hoveredCtrl == null ||
+                ReferenceEquals(hoveredCtrl, _lstScanResults) ||
+                ReferenceEquals(hoveredCtrl, _cmbWaypoints))
+            {
+                return false;
+            }
+
+            if (!IsInsideMapTab(hoveredCtrl))
+            {
+                return false;
+            }
+
+            int notches = delta / 120;
+            if (notches == 0)
+            {
+                notches = delta > 0 ? 1 : -1;
+            }
+
+            int curY = -AutoScrollPosition.Y;
+            int maxY = Math.Max(0, VerticalScroll.Maximum - VerticalScroll.LargeChange + 1);
+            int nextY = Math.Max(0, Math.Min(maxY, curY - notches * 56));
+            AutoScrollPosition = new Point(-AutoScrollPosition.X, nextY);
+            return true;
+        }
+
+        private bool IsInsideMapTab(Control control)
+        {
+            Control? cur = control;
+            while (cur != null)
+            {
+                if (ReferenceEquals(cur, this))
+                {
+                    return true;
+                }
+                cur = cur.Parent;
+            }
+            return false;
+        }
+
+        private void HandleCanvasZoomWheel(int canvasX, int canvasY, int delta)
+        {
+            bool hasTile = _canvas.TryCanvasToTile(canvasX, canvasY, out int tx, out int ty);
+            if (hasTile)
             {
                 _viewCenterX = tx;
                 _viewCenterY = ty;
             }
 
-            if (e.Delta > 0)
+            if (delta > 0)
             {
                 _zoom = Math.Min(16f, _zoom * 1.5f);
             }
-            else if (e.Delta < 0)
+            else if (delta < 0)
             {
                 _zoom = Math.Max(1f, _zoom / 1.5f);
                 if (_zoom <= 1.05f)
@@ -899,6 +1011,12 @@ namespace TerrariaModMenu.Core.UI.Tabs
                     _viewCenterX = 0;
                     _viewCenterY = 0;
                 }
+            }
+
+            if (hasTile)
+            {
+                string layer = GetDepthLayerName(ty);
+                _lblCoords.Text = $"Cursor: ({tx}, {ty}) | {layer} | {_zoom:0.0}x";
             }
 
             RequestMapUpdate();
@@ -1082,6 +1200,25 @@ namespace TerrariaModMenu.Core.UI.Tabs
             if (tileY > Main.worldSurface) return "Underground";
             if (tileY < Main.worldSurface * 0.35) return "Space";
             return "Surface";
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                try
+                {
+                    Application.RemoveMessageFilter(_wheelFilter);
+                    _refreshTimer.Stop();
+                    _refreshTimer.Dispose();
+                    _canvas.MapBitmap?.Dispose();
+                    _canvas.MapBitmap = null;
+                }
+                catch
+                {
+                }
+            }
+            base.Dispose(disposing);
         }
     }
 }
